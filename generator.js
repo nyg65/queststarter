@@ -333,6 +333,10 @@ function detectTypes(text) {
   if (keys[0] === 'bot' && keys.includes('agent') && CHAT_GAME.test(t) && !/\b(agents?|agentic|autonomous|assistants?|chatbots?|copilot|rag)\b/.test(t)) keys.splice(keys.indexOf('agent'), 1);
   // "a steam sales tracker": the same Steam deal site as "a website that tracks steam sales", not a bare data pipeline
   if (keys[0] === 'data' && steamPrice(t) && !/\b(bots?|discord|telegram|slack|twitch|cli|scripts?|command line|terminal|api)\b/.test(t)) { keys.length = 0; keys.push(/\b(mobile|ios|iphone|android|phone)\b/.test(t) ? 'mobile' : 'web'); }
+  // "a steam price alert script": a small scheduled script with a webhook, not a web app
+  if (steamPrice(t) && /\bscripts?\b/.test(t) && !/\b(bots?|discord|telegram|slack|twitch|websites?|web ?apps?|sites?|apps?|extensions?)\b/.test(t)) { keys.length = 0; keys.push('data'); }
+  // "a website for my game studio": a static studio site, not a game
+  if (studioSite(t)) { keys.length = 0; keys.push('web'); }
   return keys.length ? keys.slice(0, 2) : ['web'];
 }
 function turnTimer(t) { return /\bturn (timers?|clocks?)\b/.test(t) && /\b(board ?games?|tabletop|game ?nights?|games?|players?|table)\b/.test(t) && !/\b(turn[- ]based|bots?|discord|twitch|slack|telegram|cli|extensions?)\b/.test(t); }
@@ -372,6 +376,7 @@ function streamLiveBot(t) { return /\b(discord|slack|telegram|guilded)\b/.test(t
 // "a steam bot that tracks game prices" / "a website that tracks steam game prices": Steam store prices (and IsThereAnyDeal), not a generic scraper
 function rulesGen(t) { return /\b(cursor ?rules?|\.cursorrules|cursorrules|\.mdc|claude\.md|agents\.md|copilot[- ]instructions|rules files?|ai coding rules)\b/.test(t) && /\b(generat\w*|builders?|makers?|creators?|wizards?|writers?)\b/.test(t) && !/\b(bots?|discord|slack|telegram|twitch|cli|command line|terminal|extensions?|mcp)\b/.test(t); }
 function dialogueTool(t) { return /\b(dialog(ue)?s?|conversations?|barks?) (trees? |scripts? |lines? )?(generators?|editors?|writers?|makers?|tools?|builders?|designers?)\b/.test(t) && /\b(games?|npcs?|godot|unity|unreal|rpgs?|visual novels?|characters?)\b/.test(t) && !/\b(bots?|discord|twitch|telegram|slack|mods?|plugins?)\b/.test(t) && !/\b(game|rpg|visual novel) (where|about|in which)\b/.test(t); }
+function studioSite(t) { return /\b(game|indie|games) (dev )?studios?\b|\bstudio\b.*\bgames?\b|\bgames?\b.*\bstudio\b/.test(t) && /\b(websites?|sites?|homepage|home page|landing pages?|portfolio site)\b/.test(t) && !/\b(bots?|discord|playable|engine|builder|generator|tycoon|sim|simulator|game where|game about)\b/.test(t); }
 function steamPrice(t) { return /\bsteam\b/.test(t) && /\b(prices?|sales?|deals?|discounts?|on sale)\b/.test(t) && /\b(track\w*|alerts?|notif\w*|watch\w*|tells?|pings?|posts?|checks?|monitors?|drops?|wishlist|price tracker)\b/.test(t) && !/\b(skins?|items?|market|cs2|csgo|tf2|trading|inventory|stocks?|crypto)\b/.test(t); }
 // "a league of legends match tracker" / "a valorant stats tracker website": match history from Riot (or HenrikDev) data
 function gameStatTrack(t) { return /\b(valorant|league of legends|lol (?=match|stats|rank|tracker))\b/.test(t) && /\b(track\w*|stats|matches|match history|rank\w*|elo|lp|rr|k\/?d|kda)\b/.test(t) && !/\b(bots?|discord|twitch|overlay|crosshair|aim trainer|lineups?|esports|pro (matches|teams?|players?)|betting|bets?|fantasy)\b/.test(t); }
@@ -2053,6 +2058,12 @@ function generate(idea) {
     stack.splice(bi >= 0 ? bi : stack.length, 0, api);
     must.length = 0;
     if (keys[0] === 'bot') must.push('/watch <game name or Steam link>: find the app id (Steam store search) and save it with an optional target price in SQLite', 'A scheduled check every few hours of every watched game\'s price, batched and cached', 'Alert when a game goes on sale or drops below your target: old vs new price, % off and a store link', 'One alert per sale (no repeats every check), plus /list and /unwatch');
+    else if (keys[0] === 'data' && /\bscripts?\b/.test(lower)) {
+      name = 'Steam Price Alert Script';
+      stack.length = 0;
+      stack.push({ tech: 'One Node.js (or Python) script, no web UI', why: 'A watchlist, one fetch and one alert fit in a single file you can read top to bottom.' }, api, { tech: 'watchlist.json + state.json in the repo (app ids, target prices, last price alerted)', why: 'No database: the watchlist is a file you edit, and the state file is what stops repeat alerts.' }, { tech: 'GitHub Actions on a schedule (cron every 6 hours), secrets in Actions secrets', why: 'Free scheduled runs with no server to keep alive; the webhook URL never sits in the repo.' }, { tech: 'A Discord webhook (or Resend / ntfy.sh for email or push)', why: 'One HTTP POST per alert; no bot or app to build.' });
+      must.push('watchlist.json with each game\'s Steam app id (or store link) and an optional target price', 'One run fetches every watched price in a batch (appdetails?appids=...&filters=price_overview&cc=us), with a pause between batches', 'Compare with state.json and send one Discord webhook (or email / push) per new sale or drop below target: old vs new price, % off and a store link', 'Runs every 6 hours on GitHub Actions and commits the updated state.json, with a manual "run now" button (workflow_dispatch)');
+    }
     else must.push('Search a game (Steam store search) and add it to a watchlist with a target price', 'Current price, % off and the lowest-ever price for each watched game', 'A daily price snapshot (cron) that draws a price-history chart per game', 'An email or push alert when a game drops below your target or hits a new low, once per sale');
     boss = 'Price data without getting blocked: the Steam store endpoints are unofficial and rate-limited (about 200 requests per 5 minutes), so batch and cache; regional prices and currencies; and alerting once per sale, not every check';
   }
@@ -2079,7 +2090,8 @@ function generate(idea) {
     boss = 'Parsing the codes exactly: ' + (cs ? 'CS2 share codes are a packed base-encoded format (size, gap, thickness, outline, dot, T-style, colour)' : 'Valorant profile codes hold primary, ADS and sniper crosshairs with inner and outer lines, offsets, opacity and colours') + ', defaults for missing fields, and a canvas preview that matches the game at its real scale; test every parse against codes copied from the game';
   }
   // "a static landing page for my indie game": a static page that sells the game (trailer, wishlist button, email list, press kit), not an app with accounts
-  const gamePage = keys[0] === 'web' && !secondary && /\b(landing pages?|press kits?|presskit|homepage|home page|marketing (site|page)|wishlist page|game (website|site|page))\b/.test(lower) && /\bgames?\b/.test(lower) && !/\b(portfolios?|devlogs?|bots?|playable|mini ?games?|engine|builder|generator|template marketplace)\b/.test(lower);
+  const studio = keys[0] === 'web' && !secondary && studioSite(lower);
+  const gamePage = keys[0] === 'web' && !secondary && (studio || /\b(landing pages?|press kits?|presskit|homepage|home page|marketing (site|page)|wishlist page|game (website|site|page))\b/.test(lower) && /\bgames?\b/.test(lower)) && !/\b(portfolios?|devlogs?|bots?|playable|mini ?games?|engine|builder|generator|template marketplace)\b/.test(lower);
   if (gamePage) {
     const pk = /\b(press kits?|presskit)\b/.test(lower);
     name = pk ? 'Game Press Kit Page' : /\bindie\b/.test(lower) ? 'Indie Game Landing Page' : 'Game Landing Page';
@@ -2088,6 +2100,12 @@ function generate(idea) {
     must.length = 0;
     must.push('A hero with the game\'s name, a one-line hook and the trailer (a lite YouTube embed or a short muted MP4 that autoplays), with the Wishlist on Steam button above the fold', 'Three to five GIF-style clips (MP4 / WebM, not real GIFs) or screenshots that show the core loop, plus the platforms and release window', 'An email sign-up for launch news and links to Discord, X / Bluesky and the press kit', pk ? 'A press kit: fact sheet (developer, release date, platforms, price), short and long description, a screenshots and logo zip, trailer link and a press contact' : 'An Open Graph image and title so links in Discord, X and Reddit show a proper card, and a small press kit section (fact sheet, logo, screenshots zip)');
     boss = 'A fast page full of media: trailer and clips as compressed MP4 / WebM with posters and lazy loading (not 20 MB GIFs), a working Open Graph card everywhere it is shared, and wishlist clicks you can measure (a UTM link to Steam) so you know the page is earning its keep';
+    if (studio) {
+      name = /\bindie\b/.test(lower) ? 'Indie Game Studio Website' : 'Game Studio Website';
+      stack[1] = { tech: 'games.json (or one Markdown file per game) in the repo: title, hook, cover, trailer, Steam app id, platforms, status', why: 'A studio has a handful of games that change rarely, so they live in git and each one gets a static page; adding a game is a commit.' };
+      must.length = 0;
+      must.push('A home page with the studio name, a one-line "we make..." and the newest game\'s trailer with its Wishlist on Steam button', 'A games grid from games.json (cover, hook, platforms, status) with a page per game: trailer, clips, store buttons (Steam widget, itch.io, consoles) and its press kit', 'About and team (photos, roles, links), an email sign-up embed for news, and links to Discord, X / Bluesky and YouTube', 'Jobs and contact: open roles (or "no open roles"), a press / business email, and an Open Graph card on every page so shared links look right');
+    }
   }
   // "a cursor rules generator": a form that writes .cursor/rules, CLAUDE.md and AGENTS.md from templates; LLM optional
   const rulesTool = keys[0] === 'web' && !secondary && rulesGen(lower);
@@ -2098,6 +2116,82 @@ function generate(idea) {
     must.length = 0;
     must.push('A short form: language and framework, package manager, test runner, styling, folder layout and a few do / don\'t conventions, with sensible defaults per framework', 'A live preview of the output files: .cursor/rules/*.mdc (front matter with description, globs and alwaysApply), AGENTS.md and a CLAUDE.md that starts with @AGENTS.md so every tool shares one source', 'Copy per file and "download all" as a zip laid out the way the repo needs it (.cursor/rules/, AGENTS.md, CLAUDE.md)', 'Choices saved in the URL so a setup can be shared, and no accounts or API keys needed to use it');
     boss = 'Rules that actually help the AI: short and specific instead of long and generic, correct .mdc front matter and globs so each rule loads for the right files, no rules that contradict each other, and keeping the templates current as Cursor, Claude Code and Codex change their formats';
+  }
+  // "a valorant crosshair generator": sliders that write an in-game crosshair code with a live preview, no database
+  const crossGen = /^(web|mobile|data)$/.test(keys[0]) && !secondary && !crossLib && /\bcrosshairs?\b/.test(lower) && /\b(valorant|cs2|csgo|cs:go|counter[- ]strike)\b/.test(lower) && /\b(generators?|makers?|editors?|builders?|designers?|creators?|customi[sz]\w*)\b/.test(lower) && !/\b(bots?|discord|twitch|overlay)\b/.test(lower);
+  if (crossGen) {
+    const cs = /\b(cs2|csgo|cs:go|counter[- ]strike)\b/.test(lower) && !/\bvalorant\b/.test(lower);
+    name = cs ? 'CS2 Crosshair Generator' : 'Valorant Crosshair Generator';
+    dropDb();
+    stack.splice(1, 0, { tech: cs ? 'A small encoder / decoder for CS2 share codes (CSGO-xxxxx-...) and the matching cl_crosshair* console commands' : 'A small encoder / decoder for Valorant profile codes (0;P;c;5;h;0;...)', why: 'The sliders and the code are the same data: decode a pasted code into the sliders, encode the sliders back into a code, and test both against codes copied from the game.' }, { tech: 'HTML <canvas> preview at the game\'s real pixel scale over a few map screenshots', why: 'What you see has to match the game, so draw it from the settings instead of approximating with CSS.' });
+    must.length = 0;
+    must.push('Sliders and pickers for every setting: colour, outlines, center dot, ' + (cs ? 'size, gap, thickness, T-style and dynamic / static style' : 'inner and outer lines (length, thickness, offset, opacity) and firing error / movement error'), 'A live <canvas> preview at the real scale over light and dark map backgrounds that updates as you drag', 'The ' + (cs ? 'share code and the console commands' : 'profile code') + ' written as you change anything, with a Copy button and the import steps (' + (cs ? 'Settings > Crosshair > Share or import' : 'Settings > Crosshair > Import profile code') + ')', 'Paste an existing code to load it into the sliders, and the current settings kept in the URL so a crosshair can be shared by link; no accounts');
+    boss = 'Encoding the codes exactly both ways: ' + (cs ? 'CS2 share codes pack every setting into a base-encoded string with a checksum' : 'Valorant profile codes hold primary, ADS and sniper crosshairs and leave out settings that are at their defaults') + ', so a pasted code must round-trip unchanged, and the canvas preview must match the game at its real scale; test against codes copied from the game';
+  }
+  // "a crosshair overlay for valorant": overlays drawn over the game can break anti-cheat rules, so lead with the in-game crosshair code
+  const crossOver = keys[0] === 'web' && !secondary && /\bcrosshairs?\b/.test(lower) && /\boverlays?\b/.test(lower) && !/\b(bots?|discord|twitch|obs|stream\w*|browser source)\b/.test(lower);
+  if (crossOver) {
+    const cs = /\b(cs2|csgo|cs:go|counter[- ]strike)\b/.test(lower) && !/\bvalorant\b/.test(lower);
+    const game = cs ? 'CS2' : /\bvalorant\b/.test(lower) ? 'Valorant' : '';
+    name = (game ? game + ' ' : '') + 'Crosshair Overlay';
+    stack.length = 0;
+    stack.push({ tech: 'Vite + TypeScript (a static crosshair designer page)', why: 'The safe version is a web page that designs the crosshair and outputs the code the game already accepts.' }, { tech: 'HTML <canvas> preview and a ' + (cs ? 'CS2 share code' : 'Valorant profile code') + ' encoder', why: 'The in-game crosshair does what an overlay does, with no risk to the player\'s account.' }, { tech: 'Optional later: Tauri (a transparent, click-through, always-on-top window)', why: 'Only for games that allow overlays, behind a clear warning; never inject into or read the game process.' }, { tech: 'Vercel / Netlify', why: 'Free static hosting for the designer.' });
+    must.length = 0;
+    must.push('A warning at the top and in the README: crosshair overlays drawn over the game can break the rules of games with anti-cheat (' + (game === 'CS2' ? 'VAC, FACEIT and tournament rules' : 'Riot\'s terms and Vanguard in Valorant, FACEIT in CS2') + '), so the safe path is the in-game crosshair', 'A crosshair designer: sliders for colour, lines, gap, thickness, outline and dot with a live <canvas> preview at the real scale', 'The in-game ' + (cs ? 'share code' : 'profile code') + ' written from the sliders with a Copy button and the import steps, so players get the same crosshair with no overlay at all', 'If you do build the desktop overlay: opt-in, off by default, a first-run warning naming the games where it is not allowed, a hotkey to hide it, and no hooks into the game process');
+    boss = 'Not getting anyone banned: anti-cheat (Vanguard runs at the kernel level) and game terms treat screen overlays differently per game and can change, so keep the in-game code as the main feature, keep any overlay a separate, opt-in window that never touches the game, and say clearly which games it is for';
+  }
+  // "a lol champion counter picker": Data Dragon champions + a curated counters dataset by role, no accounts
+  const lolCounter = /^(web|mobile|data)$/.test(keys[0]) && !secondary && /\b(league of legends|lol|league)\b/.test(lower) && /\b(counters?|counter[- ]?pick\w*|matchups?)\b/.test(lower) && !/\b(bots?|discord|twitch|telegram|slack|overlay|valorant|dota|overwatch)\b/.test(lower);
+  if (lolCounter) {
+    name = /\b(draft|pick phase|champ select)\b/.test(lower) ? 'LoL Draft Counter Picker' : 'LoL Champion Counter Picker';
+    dropDb();
+    stack.splice(1, 0, { tech: 'Riot Data Dragon (ddragon.leagueoflegends.com: versions.json, champion.json, square icons)', why: 'Every champion\'s name, id and icon for the current patch, free and with no API key.' }, { tech: 'counters.json in the repo: per champion and role, the champions that beat it with a one-line why and the patch it was checked on', why: 'Riot\'s API has no matchup win rates and scraping stats sites breaks their terms, so curate the data (or compute it later from Match-V5).' }, { tech: 'localStorage (your role and champion pool)', why: 'No accounts: the picker remembers what you play on this device.' });
+    must.length = 0;
+    must.push('Pick the enemy champion (search with icons from Data Dragon) and your role, and see the best counters ranked, each with a one-line why', 'A pick-phase helper: enter the enemy picks and bans so far and get suggestions from your own champion pool first', 'Your role and champion pool saved on the device (localStorage), no accounts', 'The patch number on every page, the newest Data Dragon version loaded at build time, and counters marked with the patch they were checked on');
+    boss = 'Counter data you can trust: Riot\'s API does not give matchup win rates and stats sites forbid scraping, so start with a small curated counters.json per role (or compute matchups from Match-V5 within a development key\'s rate limits), keep it fresh each patch, and show how old each entry is';
+  }
+  // "a slack bot that summarizes threads": a message shortcut that reads the thread and replies with a summary only you can see
+  const slackSum = keys[0] === 'bot' && /\bslack\b/.test(lower) && /\b(summar\w*|tl;?dr|recaps?|digests?)\b/.test(lower) && /\b(threads?|channels?|conversations?|messages?|discussions?)\b/.test(lower) && !/\b(discord|telegram|twitch|emails?|meetings?|standups?)\b/.test(lower);
+  if (slackSum) {
+    name = /\bchannels?\b/.test(lower) && !/\bthreads?\b/.test(lower) ? 'Slack Channel Summarizer' : 'Slack Thread Summarizer';
+    const si = stack.findIndex(x => /^SQLite/.test(x.tech));
+    if (si >= 0) stack[si] = { tech: 'SQLite (installs and usage counts only, never message text)', why: 'Track each workspace\'s token and daily usage for the cost cap without storing anyone\'s messages.' };
+    if (!stack.some(x => /^An LLM API/.test(x.tech))) stack.push({ tech: 'An LLM API behind a single wrapper function', why: 'One place to set the model, the prompt and the cost cap.' });
+    must.length = 0;
+    must.push('A "Summarize thread" message shortcut and a /summarize command, acknowledged within Slack\'s 3 seconds and answered after', 'Read the whole thread with conversations.replies (paging with the cursor), with the scopes it needs (channels:history, groups:history, commands, chat:write) and a clear reply when the bot is not in the channel', 'An LLM summary (what was decided, open questions, action items with @owners) posted as an ephemeral reply only the person who asked can see', 'Long threads that do not fit: summarize in chunks and then merge, with a per-workspace daily cost cap; message text is never stored');
+    boss = 'Slack\'s rules and long threads: ack within 3 seconds then reply, the right scopes for public and private channels (and inviting the bot), conversations.replies rate limits, threads too long for one prompt, and summaries that only the requester sees with no message text kept';
+  }
+  // "a csv to chart tool": parse in the browser, pick columns and a chart type, export PNG / SVG; nothing uploaded
+  const csvChart = keys[0] === 'web' && !secondary && /\b(csv|tsv|spreadsheets?|excel)\b/.test(lower) && /\b(charts?|graphs?|plots?|visuali[sz]\w*)\b/.test(lower) && !/\b(bots?|discord|slack|cli|python|scripts?|bank|finance|budget|dashboards?|ai|gpt|llm)\b/.test(lower);
+  if (csvChart) {
+    name = /\bexcel\b/.test(lower) ? 'Spreadsheet to Chart Tool' : 'CSV to Chart Tool';
+    dropDb();
+    stack.splice(1, 0, { tech: 'Papa Parse (in the browser, in a web worker for big files)', why: 'Handles quotes, delimiters and headers properly, and the file never leaves the user\'s computer.' }, { tech: 'Chart.js (or Observable Plot) for the charts', why: 'Line, bar, scatter and pie from a few lines of config, with PNG export built in.' });
+    must.length = 0;
+    must.push('Drop, pick or paste a CSV and parse it in the browser: header row, delimiter and column types (number, date, text) detected, with a preview table', 'Pick the X and Y columns (one or more series) and a chart type (line, bar, scatter, pie) with a live preview', 'Export as PNG and SVG (plus copy to clipboard), with a title and axis labels you can edit', 'No upload and no accounts: say on the page that the data stays in the browser, and keep the last chart settings in localStorage');
+    boss = 'Messy real-world CSVs: semicolon delimiters and comma decimals from European Excel, a BOM or odd encodings, quoted commas, numbers with currency signs or thousands separators, dates in many formats, and files with 100k+ rows (parse in a worker and downsample before charting)';
+  }
+  // "a fortnite item shop tracker": a daily snapshot of the shop, item history and wishlist alerts
+  const fnShopSite = /^(web|data|mobile)$/.test(keys[0]) && !secondary && /\bfortnite\b/.test(lower) && /\b(item shop|shop|skins?)\b/.test(lower) && /\b(track\w*|history|histories|alerts?|notif\w*|wishlists?|last seen|returns?)\b/.test(lower) && !/\b(bots?|discord|telegram|slack|twitch)\b/.test(lower);
+  if (fnShopSite) {
+    name = 'Fortnite Item Shop Tracker';
+    const di = stack.findIndex(x => /SQLite|Supabase|Postgres/.test(x.tech));
+    stack.splice(di >= 0 ? di : 1, 0, { tech: 'fortnite-api.com /v2/shop (free and unofficial; an API key raises the limits)', why: 'Today\'s item shop with names, prices, rarity and images, without scraping the game.' });
+    const cron = { tech: 'A daily job just after the 00:00 UTC shop reset (GitHub Actions or Railway cron)', why: 'The shop changes once a day, so one snapshot a day builds the whole history.' };
+    const ci = stack.findIndex(x => /^Cron\b/.test(x.tech));
+    if (ci >= 0) stack[ci] = cron; else stack.splice(di >= 0 ? di + 2 : 2, 0, cron);
+    must.length = 0;
+    must.push('A daily snapshot just after the 00:00 UTC reset: every item with its price in V-Bucks, rarity, section and image, stored by date', 'Today\'s shop page grouped by section, plus a page per item with every date it was in the shop and how many days since it was last seen', 'A wishlist of skins or emotes that sends a Discord webhook or an email when one comes back, once per return', 'Search items by name and filter by rarity or type (outfit, emote, pickaxe, bundle)');
+    boss = 'An unofficial data source and a shop that resets late: fortnite-api.com can change or lag, so retry after the reset, hash the shop to skip duplicates, match items across bundles and re-releases by id, and send each wishlist alert once';
+  }
+  // "a website that tracks game prices": the same game across stores through IsThereAnyDeal, with a watchlist and lowest-ever prices
+  const gameDeal = /^(web|mobile)$/.test(keys[0]) && !secondary && !steamDeal && /\b(game|games|video game|video games|pc game|pc games)( deals?| prices?)\b|\bprices? (of|for) (pc |video )?games\b/.test(lower) && /\b(track\w*|alerts?|notif\w*|watch\w*|compar\w*|drops?|lowest)\b/.test(lower) && !/\b(bots?|discord|telegram|slack|twitch|steam|board games?|card games?|tcg|pokemon|magic|mtg|amiibo|retro|used|ebay|scripts?)\b/.test(lower);
+  if (gameDeal) {
+    name = 'Game Price Tracker';
+    stack.splice(2, 0, { tech: 'IsThereAnyDeal API (games/lookup, games/prices, history low) with the API key on the server', why: 'One free API for prices across Steam, GOG, Epic, Humble and dozens of key shops, including the lowest-ever price.' });
+    must.length = 0;
+    must.push('Search a game and see its current price in every store IsThereAnyDeal tracks, with % off and the lowest-ever price', 'A watchlist with a target price per game (sign in with a magic link so the watchlist follows you)', 'A daily check (cron) that sends one email when a watched game drops below your target or hits a new low, once per deal', 'Your region and currency in settings, with prices shown in it');
+    boss = 'Prices you do not own: the IsThereAnyDeal key stays on the server, its rate limits mean batching the daily check and caching lookups, regions and currencies differ per store, and each deal should alert once, not every check';
   }
   // "an ai npc dialogue generator for my game": character + lore in, branching dialogue out for an engine
   const dlgTool = keys[0] === 'web' && !secondary && dialogueTool(lower);
@@ -2269,6 +2363,13 @@ function generate(idea) {
   if (steamPick) { ['Model picker', 'Conversation memory', 'Achievement badges', 'Steam / game API integration', 'Leaderboards', 'Share / invite flow'].forEach(l => loot.delete(l)); lootFront(['Pick from a friend\'s library too: games you both own for co-op night', 'Steam achievements progress (GetPlayerAchievements) to surface games you were close to finishing']); }
   if (crossLib) { ['Model picker', 'Conversation memory', 'Achievement badges', 'Steam / game API integration', 'Leaderboards', 'Share / invite flow', 'Polish pass and onboarding'].forEach(l => loot.delete(l)); lootFront(['A crosshair editor with sliders that writes a new code as you drag', 'Upvotes or "copied" counts per crosshair (where a tiny database earns its place)']); }
   if (gamePage) { ['Model picker', 'Conversation memory', 'Achievement badges', 'Steam / game API integration', 'Leaderboards', 'Share / invite flow'].forEach(l => loot.delete(l)); lootFront(['A devlog section from Markdown posts with an RSS feed', 'Pages in the languages your wishlists come from (Steamworks traffic stats)']); }
+  if (crossGen || crossOver) { ['Model picker', 'Conversation memory', 'Achievement badges', 'Steam / game API integration', 'Leaderboards', 'Share / invite flow', 'Polish pass and onboarding'].forEach(l => loot.delete(l)); lootFront(['A gallery of pro players\' crosshairs to start from', 'Convert a crosshair between Valorant and CS2 (as close as the two formats allow)']); }
+  if (lolCounter) { ['Model picker', 'Conversation memory', 'Achievement badges', 'Steam / game API integration', 'Leaderboards', 'Share / invite flow'].forEach(l => loot.delete(l)); lootFront(['Matchup win rates computed from Match-V5 games at your rank', 'Synergy picks: champions that pair well with your team\'s picks']); }
+  if (slackSum) { ['Leaderboards', 'Achievement badges', 'Share / invite flow', 'Discord share button'].forEach(l => loot.delete(l)); lootFront(['A daily digest of a busy channel, posted at a set time', 'Post the summary to the thread (with a button) when everyone should see it']); }
+  if (csvChart) { ['Model picker', 'Conversation memory', 'Achievement badges', 'Steam / game API integration', 'Leaderboards', 'Share / invite flow'].forEach(l => loot.delete(l)); lootFront(['Paste a Google Sheets link and chart it live', 'An embeddable chart (an iframe or a share link with the data in the URL for small files)']); }
+  if (fnShopSite) { ['Model picker', 'Conversation memory', 'Achievement badges', 'Steam / game API integration', 'Leaderboards', 'Share / invite flow'].forEach(l => loot.delete(l)); lootFront(['A Discord bot that posts the shop every day', 'Predictions: items most overdue to return']); }
+  if (gameDeal) { ['Model picker', 'Conversation memory', 'Achievement badges', 'Steam / game API integration', 'Leaderboards'].forEach(l => loot.delete(l)); lootFront(['Import a Steam wishlist (IWishlistService) into the watchlist', 'A Discord webhook alert as well as email']); }
+  if (habit && /\bgam(e|es|ified|ification|ify)\b/.test(lower)) { ['Steam / game API integration', 'Leaderboards', 'Discord share button'].forEach(l => loot.delete(l)); lootFront(['XP and levels for every check-in, with a pet or avatar that grows with your streaks', 'Achievement badges for 7, 30 and 100-day streaks']); }
   if (rulesTool) { ['Model picker', 'Conversation memory', 'Achievement badges', 'Steam / game API integration', 'Leaderboards', 'Share / invite flow'].forEach(l => loot.delete(l)); lootFront(['Optional: paste a package.json or a repo URL and pre-fill the form (an LLM pass on the server with a cost cap)', 'Lint an existing rules file: too long, vague, or contradicting rules flagged']); }
   if (dlgTool) { ['Model picker', 'Conversation memory', 'Achievement badges', 'Steam / game API integration', 'Leaderboards', 'Share / invite flow'].forEach(l => loot.delete(l)); lootFront(['Voice lines from a text-to-speech API per NPC, exported with the dialogue', 'Import existing Yarn / Ink files to edit them in the graph']); }
   if (steamDeal) { ['Model picker', 'Conversation memory', 'Achievement badges', 'Steam / game API integration', 'Leaderboards'].forEach(l => loot.delete(l)); lootFront(['Import your whole Steam wishlist (IWishlistService) in one go', 'Prices from other stores (GOG, Epic, Humble) through IsThereAnyDeal']); }
