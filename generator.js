@@ -9,7 +9,7 @@ const TYPES = {
     boss: 'Reliable data ingestion / API integration without hitting rate limits',
   },
   game: {
-    label: 'Game', kw: ['game', 'platformer', 'rpg', 'roguelike', 'shooter', 'puzzle', 'arcade', 'tower defense', 'tower defence', 'card game', 'multiplayer', 'unity', 'godot', 'flight sim', 'racing sim', 'city builder', 'colony sim', 'life sim', 'tycoon', 'escape room', 'vr game', 'sim game', 'farming sim', 'fishing sim', 'cozy sim', 'space sim', 'driving sim', 'simulator', 'roblox', 'obby', 'unreal', 'deckbuilder', 'board game', 'chess', 'tic tac toe', 'strategy game', 'turn-based', 'turn based', 'text adventure', 'trivia game', 'word game', 'visual novel', 'dating sim'],
+    label: 'Game', kw: ['game', 'platformer', 'rpg', 'roguelike', 'shooter', 'puzzle', 'arcade', 'tower defense', 'tower defence', 'card game', 'multiplayer', 'unity', 'godot', 'flight sim', 'racing sim', 'city builder', 'colony sim', 'life sim', 'tycoon', 'escape room', 'vr game', 'sim game', 'farming sim', 'fishing sim', 'cozy sim', 'space sim', 'driving sim', 'simulator', 'roblox', 'obby', 'unreal', 'deckbuilder', 'board game', 'chess', 'tic tac toe', 'strategy game', 'turn-based', 'turn based', 'text adventure', 'trivia game', 'word game', 'visual novel', 'dating sim', 'vampire survivors', 'survivors-like', 'survivorslike', 'bullet heaven', 'horde survival'],
     stack: [['Phaser 3 + Vite', 'Fast 2D browser game framework; huge example base AI knows well.'], ['TypeScript', 'Catches bugs in game-state logic early.'], ['Itch.io / Netlify', 'Free, instant sharing of playable builds.'], ['Kenney.nl assets', 'Free CC0 art/sound so you can ship without an artist.']],
     must: ['Player character that moves and has a goal', 'One enemy or obstacle type', 'Win / lose condition and restart', 'Score or progress display'],
     boss: 'Game feel: collision, difficulty curve, and juice (sound, particles, screen shake)',
@@ -252,6 +252,8 @@ function detectTypes(text) {
     else if (keys[0] === 'web' && !keys.includes('persona')) keys[0] = 'persona';
     else if (!keys.includes('persona') && !keys.includes('rag')) keys.unshift('persona');
   }
+  // "a newsletter signup landing page for my podcast" / "a waitlist landing page for my saas": one static page with an email form, not a data fetcher or a Supabase app
+  if (landingPage(t)) { keys.length = 0; keys.push('web'); }
   // "a landing page for my ai startup" is a marketing site, not an agent; a portfolio with a chatbot is a site plus a chat widget
   if (keys.includes('agent') && /\b(landing pages?|portfolios?)\b/.test(t) && !/\b(chatbots?|agents?|assistants?|copilots?)\b/.test(t)) {
     keys.splice(keys.indexOf('agent'), 1);
@@ -424,8 +426,17 @@ function gameDealIdea(t) { return /\b(game|games|video game|video games|pc game|
 function waBooking(t) { return /\bwhatsapp\b/.test(t) && /\b(bookings?|book(s|ing)? (an? )?(appointments?|slots?|tables?|sessions?)|appointments?|reservations?|reserve)\b/.test(t) && !/\b(discord|telegram|slack|twitch|websites?|site|extension|mcp)\b/.test(t); }
 // "an ai agent that plays pokemon": an LLM agent that plays a retro game in an emulator (PyBoy / mGBA), reading the screen and RAM
 function emuAgent(t) { return /\b(agents?|agentic|ai|a\.i\.|llms?|gpt|chatgpt|claude|gemini)\b/.test(t) && /\b(plays?|playing|beats?|beating|completes?|speedruns?|finishes|finish)\b/.test(t) && /\b(pok[eé]mon|game ?boy( advance| color)?|gba|gbc|nintendo|nes|snes|super mario|mario|zelda|tetris|retro games?|emulators?|pyboy|mgba)\b/.test(t) && !/\b(minecraft|discord|twitch|telegram|slack|whatsapp|cards?|tcg|pocket|go|unite|team builder|trivia|quiz|chess|websites?|clone)\b/.test(t) && !/\b(learns?|learning|neural|reinforcement|evolves?|trains?|trained)\b/.test(t); }
+// "a newsletter signup landing page for my podcast" / "a waitlist landing page for my saas" / "a coming soon page with email signup"
+function landingPage(t) { return (/\b(landing|waitlist|wait list|coming soon|pre-?launch|launch) pages?\b/.test(t) || (/\b(sign ?up|signup) pages?\b/.test(t) && /\b(newsletter|email|waitlist|mailing list)\b/.test(t)) || /\bwaitlist (site|website)\b/.test(t)) && !/\b(bots?|discord|telegram|slack|twitch|whatsapp|extensions?|plugins?|mcp|cli|games?|mobile|ios|android|agents?|chatbots?|assistants?|copilots?|builders?|generators?|makers?|templates? (gallery|marketplace)|a\/b|analytics|dashboards?|crm|saas (that|which|for managing)|stripe|payments?|checkout|log ?ins?|accounts?|auth)\b/.test(t) && !/\b(ai|llm|gpt)\b/.test(t); }
+// "a telegram bot for booking appointments at my barbershop" / "a telegram bot for booking yoga classes": the booking flow on Telegram inline keyboards
+function tgBooking(t) { return /\btelegram\b/.test(t) && /\b(bookings?|book(s|ing)? (an? )?([a-z]+ )?(appointments?|slots?|tables?|sessions?|classes|class|lessons?|rooms?|courts?)|appointments?|reservations?|reserve)\b/.test(t) && !/\b(whatsapp|discord|slack|twitch|websites?|site|extension|mcp|flights?|hotels?)\b/.test(t); }
+// "a discord bot for d&d session scheduling" / "a discord bot that schedules raid nights": an availability poll that locks a date and reminds the group
+function dcSched(t) { return /\bdiscord\b/.test(t) && /\b(schedul\w*|availability|when ?2 ?meet|plan(s|ning)? (our |the )?(next )?(sessions?|raids?|game nights?))\b/.test(t) && /\b(sessions?|raids?|raid nights?|game nights?|movie nights?|d&d|dnd|ttrpg|campaigns?|scrims?|matches|events?|nights?|meetups?|tournaments?)\b/.test(t) && !/\b(telegram|slack|twitch|whatsapp|messages?|posts?|tweets?|announcements?)\b/.test(t); }
+// "a fantasy football waiver wire helper" / "a fantasy hockey start sit helper": rank pickups or this week's starters for your roster
+function ffHelp(t) { return /\bfantasy (football|basketball|baseball|hockey|nfl|nba|mlb|nhl)\b/.test(t) && /\b(waivers?|waiver wire|pick ?ups?|free agents?|start[ /-]?(or[ /-]?)?sit|sit[ /-]?(or[ /-]?)?start|lineup (helper|optimi[sz]er|advisor|tool)|who (to|should i) start)\b/.test(t) && !/\b(drafts?|trades?|bots?|discord|telegram|slack|twitch|extensions?|cli|dfs|draftkings|fanduel)\b/.test(t); }
+function ffSport(t) { const m = t.match(/\bfantasy (football|basketball|baseball|hockey|nfl|nba|mlb|nhl)\b/); const s = m ? m[1] : 'football'; return { nfl: 'football', nba: 'basketball', mlb: 'baseball', nhl: 'hockey' }[s] || s; }
 // "a fantasy football trade analyzer": two sides of a trade compared by player value, not a generic web app
-function ffTrade(t) { return /\bfantasy (football|league|leagues)\b/.test(t) && /\btrades?\b/.test(t) && /\b(analy[sz]\w*|calculat\w*|evaluat\w*|grad(e|es|er|ing)|rat(e|es|ing)|check\w*|valu\w*|compar\w*|helpers?|tools?)\b/.test(t) && !/\b(bots?|discord|telegram|slack|twitch|extensions?|cli)\b/.test(t); }
+function ffTrade(t) { return /\bfantasy (football|basketball|baseball|hockey|league|leagues)\b/.test(t) && /\btrades?\b/.test(t) && /\b(analy[sz]\w*|calculat\w*|evaluat\w*|grad(e|es|er|ing)|rat(e|es|ing)|check\w*|valu\w*|compar\w*|helpers?|tools?)\b/.test(t) && !/\b(bots?|discord|telegram|slack|twitch|extensions?|cli)\b/.test(t); }
 // "a website that compares gpu prices": prices for one product across retailers, with affiliate links
 function priceCompare(t) { return /\b(compar\w*|comparison)\b/.test(t) && /\bprices?\b/.test(t) && /\b(across|between|retailers?|stores?|shops?|amazon|ebay|best buy|newegg|deals?)\b|\bprices? (compar\w*|comparison)\b|\b(price|prices) compar\w*\b|\bcompar\w* (\w+ ){1,3}prices?\b/.test(t) && !/\b(games?|steam|bots?|discord|telegram|slack|twitch|extensions?|cli|scripts?|python|(trading|pokemon|sports|tcg|collectible) cards?|pokemon|tcg|mtg|magic|crypto|stocks?|coins?|skins?|flights?|hotels?|groceries|grocery|gas|fuel|scrap\w*)\b/.test(t); }
 function gameStatBot(t) {
@@ -675,7 +686,10 @@ function generate(idea) {
   const roblox = engine === 'roblox' && !cozy && !turn && !tower;
   const vehicle = keys[0] === 'game' && !cozy && !turn && !roblox && !tower && VEHICLE.test(lower);
   const must = cozy ? (cozyLoop(lower) ? [cozyLoop(lower), ...COZY_MUST.slice(1)] : [...COZY_MUST]) : tower ? [...TOWER_MUST] : turn ? [...TURN_MUST] : roblox ? [...ROBLOX_MUST] : vehicle ? [...VEHICLE_MUST] : fabric ? [...MCMOD_FABRIC_MUST] : vscode ? [...VSCODE_MUST] : raycast ? [...RAYCAST_MUST] : figma ? [...FIGMA_MUST] : [...primary.must];
-  let boss = cozy ? COZY_BOSS : tower ? TOWER_BOSS : turn ? TURN_BOSS : roblox ? ROBLOX_BOSS : vehicle ? VEHICLE_BOSS : fabric ? FABRIC_BOSS : vscode ? VSCODE_BOSS : raycast ? RAYCAST_BOSS : figma ? FIGMA_BOSS : primary.boss;
+  // "a vampire survivors clone": auto-firing weapons, a growing horde, XP gems and pick-1-of-3 upgrades
+  const survivors = keys[0] === 'game' && !secondary && !cozy && !tower && !turn && !roblox && !vehicle && /\b(vampire survivors|survivors-?like|bullet heaven|horde survival)\b/.test(lower);
+  if (survivors) { must.length = 0; must.push('A player that moves with WASD / a stick while weapons fire automatically on a cooldown', 'Enemies that spawn in waves from off-screen and walk toward the player, getting denser over time, with contact damage and HP', 'XP gems dropped by enemies; each level-up pauses the game and offers 1 of 3 random upgrades (a new weapon or +damage / +area / +speed)', 'A run timer (survive 10-15 minutes to win), death screen with time and kills, and restart'); }
+  let boss = survivors ? 'Hundreds of enemies at 60 fps: object pooling instead of creating sprites, cheap collision (a spatial grid instead of checking every pair), and an upgrade and spawn curve that feels fair but gets frantic' : cozy ? COZY_BOSS : tower ? TOWER_BOSS : turn ? TURN_BOSS : roblox ? ROBLOX_BOSS : vehicle ? VEHICLE_BOSS : fabric ? FABRIC_BOSS : vscode ? VSCODE_BOSS : raycast ? RAYCAST_BOSS : figma ? FIGMA_BOSS : primary.boss;
   // "a python script that renames my photos by date": a Python CLI (Typer + uv), not a Node/npx package
   if (keys[0] === 'cli' && /\bpython\b/.test(lower)) {
     const py = [['Python 3.12 + Typer', 'Type-hinted commands with --help for free; AI tools write clean Typer CLIs.'], ['Rich', 'Readable output, progress bars and friendly errors.'], ['uv', 'Creates the project, pins dependencies and runs it with one command.'], ['pipx / uvx (publish to PyPI when ready)', 'Anyone can install it as a command without touching their system Python.']];
@@ -2508,7 +2522,23 @@ function generate(idea) {
   }
   // "a fantasy football trade analyzer": two sides of a trade, player values, a verdict
   const ffTradeA = /^(web|mobile|data)$/.test(keys[0]) && !secondary && ffTrade(lower);
-  if (ffTradeA) {
+  const ffSp = ffTradeA ? ffSport(lower) : null;
+  if (ffTradeA && ffSp !== 'football') {
+    const nba = ffSp === 'basketball';
+    name = 'Fantasy ' + titleCase(ffSp) + ' Trade Analyzer';
+    stack.length = 0;
+    [['Next.js (App Router) + TypeScript', 'One page: two trade sides, a player search and a verdict.'],
+     ['Tailwind CSS + shadcn/ui', 'Fast, clean UI for search, player cards and the verdict.'],
+     [nba ? 'Sleeper API (players/nba, league rosters and settings; free, no key) + rest-of-season projections you import (CSV)' : 'Your league platform\'s data (Yahoo Fantasy Sports API with OAuth, or ESPN\'s unofficial league endpoints) + rest-of-season projections you import (CSV)', 'Names, positions, teams, injuries and your league\'s scoring come from the platform; values come from a projections file refreshed weekly.'],
+     ['A weekly refresh (cron or a build step) that saves players and values as JSON', 'Player data changes weekly; cache it instead of calling the API on every search, and keep the source and date visible.'],
+     ['Vercel', 'Deploy the site and its scheduled refresh in one place.']].forEach(([tech, why]) => stack.push({ tech, why }));
+    must.length = 0;
+    must.push('Two sides, "You give" and "You get": search players by name (with position and team) and add them to either side',
+      'Each player shows a trade value from rest-of-season projections turned into your league\'s scoring (' + (nba ? 'points, or 9-category z-scores with categories you can punt' : ffSp === 'baseball' ? 'roto / head-to-head categories as z-scores, or points; hitters and pitchers on one scale' : 'categories as z-scores (goals, assists, +/-, shots, hits, goalie wins and saves), or points') + ') and injury status',
+      'A verdict: total value on each side, the difference, who wins and by how much, with a note when one side sends more players than it gets back (roster spots matter)',
+      'League settings (scoring, number of teams, roster positions) saved on the device, the value source and its last-updated date shown, and a share link that encodes the trade');
+    boss = 'Values people trust: projections disagree and go stale (show the source and date), category leagues need z-scores against the player pool instead of raw totals, ' + (nba ? 'punt strategies and games played per week' : ffSp === 'baseball' ? 'hitters vs pitchers and two-way players' : 'skaters vs goalies and games per week') + ' change values a lot, lopsided player counts (2-for-1 trades) need a roster-spot adjustment, injured players, and name matching between the platform and the projections (accents, duplicate names)';
+  } else if (ffTradeA) {
     name = 'Fantasy Football Trade Analyzer';
     stack.length = 0;
     [['Next.js (App Router) + TypeScript', 'One page: two trade sides, a player search and a verdict.'],
@@ -2522,6 +2552,84 @@ function generate(idea) {
       'A verdict: total value on each side, the difference, who wins and by how much, with a note when one side sends more players than it gets back (roster spots matter)',
       'League settings (scoring format, number of teams, superflex / 2QB) saved on the device, the value source and its last-updated date shown, and a share link that encodes the trade');
     boss = 'Values people trust: value charts and projections disagree and go stale (show the source and date), scoring formats and superflex change quarterback values a lot, lopsided player counts (2-for-1 trades) need a roster-spot adjustment, injured or bye-week players, and name matching between Sleeper and the value source (suffixes like Jr., duplicate names)';
+  }
+  // "a fantasy football waiver wire helper" / "a fantasy hockey start sit helper": your roster, the pool, a ranked answer
+  const ffHelpA = /^(web|mobile|data)$/.test(keys[0]) && !secondary && !ffTradeA && ffHelp(lower);
+  if (ffHelpA) {
+    const sp = ffSport(lower), waiver = /\b(waivers?|waiver wire|pick ?ups?|free agents?)\b/.test(lower);
+    const daily = sp === 'basketball' || sp === 'hockey' || sp === 'baseball';
+    name = 'Fantasy ' + titleCase(sp) + ' ' + (waiver ? 'Waiver Wire Helper' : 'Start/Sit Helper');
+    stack.length = 0;
+    [['Next.js (App Router) + TypeScript', 'One page: your roster and a ranked list with the reason for each pick.'],
+     ['Tailwind CSS + shadcn/ui', 'Fast, clean UI for the roster, filters and ranked list.'],
+     [sp === 'football' || sp === 'basketball' ? 'Sleeper API (players/' + (sp === 'football' ? 'nfl' : 'nba') + ', your league\'s rosters and settings by username; free, no key) + weekly projections you import (CSV)' : 'Your league platform\'s data (Yahoo Fantasy Sports API with OAuth, or ESPN\'s unofficial league endpoints) + projections you import (CSV)', 'Rosters tell you who is already taken; projections give the numbers to rank by. Keep the source and date visible.'],
+     ['A refresh job (cron or a build step) that saves players, injuries and projections as JSON', daily ? 'Projections and injuries change daily in this sport; refresh before lineups lock instead of calling the API on every page view.' : 'Projections and injuries change during the week; refresh before waivers run and before kickoff.'],
+     ['Vercel', 'Deploy the site and its scheduled refresh in one place.']].forEach(([tech, why]) => stack.push({ tech, why }));
+    must.length = 0;
+    must.push('Connect your league (' + (sp === 'football' || sp === 'basketball' ? 'Sleeper username or league id' : 'Yahoo login or ESPN league id') + ', or a pasted roster) and load your roster, your league\'s scoring and roster positions',
+      waiver ? 'A ranked list of available players (not on any roster) by projected value in your scoring' + (sp === 'football' ? ' for the rest of the season and this week' : '') + ', filterable by position, with recent trend (adds, usage' + (sp === 'football' ? ', snaps / targets' : ', minutes') + ')' : 'For each lineup spot, your options side by side with this week\'s projection in your scoring, ' + (daily ? 'number of games this week, ' : 'matchup (opponent defense), ') + 'and injury status, with a clear "Start" pick',
+      waiver ? 'For each top pickup, the player on your roster it beats at that position (your weakest starter or bench player) and a suggested drop, with ' + (sp === 'football' ? 'bye weeks and injuries' : 'games this week and injuries') + ' flagged' : 'A one-line reason per pick (projection gap, ' + (daily ? 'games played, ' : 'matchup, ') + 'injury) and a warning for players who are out, questionable or ' + (sp === 'football' ? 'on bye' : 'not playing today'),
+      'The projection source and last-updated time shown on every page, and a refresh before ' + (waiver ? 'waivers process' : 'lineups lock'));
+    boss = 'Projections you can trust at the right time: sources disagree and go stale, injury news breaks right before lock, your league\'s scoring changes the order (' + (sp === 'football' ? 'PPR vs standard, superflex' : 'points vs categories') + '), name matching between the platform and the projections, and keeping it honest that a ranking is a projection, not a guarantee';
+  }
+  // "a telegram bot for booking appointments at my barbershop": pick a service, a day and a free slot with inline buttons
+  const tgBook = keys[0] === 'bot' && !secondary && tgBooking(lower);
+  if (tgBook) {
+    const cls = (lower.match(/\bbook(?:s|ing)?\s+(?:an?\s+)?([a-z]+)\s+(?:class|classes|lessons?|sessions?)\b/) || [])[1];
+    const bz = (lower.match(/\b(?:my|our|the)\s+([a-z]+(?:\s+[a-z]+)?)\s+(?:bookings?|appointments?|reservations?)\b/) || [])[1] || (lower.match(/\b(?:bookings?|appointments?|reservations?|classes|lessons?|sessions?)\b.*\b(?:for|at) (?:my|our|the|a|an) ([a-z]+(?: [a-z]+)?)\s*$/) || [])[1];
+    const bzW = bz && !/^(telegram|online|clients?|customers?|phone|business)$/.test(bz) ? bz.split(' ').filter(w => !/^(my|our|the|a|an|telegram)$/.test(w)) : [];
+    const classes = !!cls || /\b(class|classes|lessons?)\b/.test(lower);
+    name = (bzW.length ? titleCase(bzW.join(' ')) + ' ' : cls && !STOP.has(cls) && !/^(appointment|a|an)$/.test(cls) ? titleCase(cls) + ' Class ' : '') + 'Telegram Booking Bot';
+    stack.length = 0;
+    [['Node.js + grammY (Telegram)', 'Modern, well-documented Telegram bot framework; its conversations and menu plugins fit a step-by-step booking flow.'],
+     ['Inline keyboards + callback queries', 'Customers tap a service, a day and a time instead of typing; answer every callback query so the button stops spinning.'],
+     ['SQLite (better-sqlite3): services, opening hours, ' + (classes ? 'classes with a capacity, and bookings' : 'bookings'), classes ? 'Bookings must survive a restart, and a capacity check inside one transaction stops a class from being overbooked.' : 'Bookings must survive a restart, and a unique index on (date, time) stops two people taking the same slot.'],
+     ['A scheduler loop (node-cron) for reminders', 'Sends each reminder once, at the right time, and remembers what it sent.'],
+     ['Railway / Fly.io (always on) + dotenv', 'Long polling needs a running process (or set a webhook on a public HTTPS URL); keep the bot token out of the repo.']].forEach(([tech, why]) => stack.push({ tech, why }));
+    must.length = 0;
+    must.push('/start gets a welcome and the ' + (classes ? 'class timetable' : 'list of services') + ' as inline buttons; /book, /mybookings and /cancel are registered with setMyCommands so they show in the menu',
+      classes ? 'Pick a class, then a day: each session shows its time and spots left (capacity minus bookings), full classes show "Full" with a join-the-waitlist button' : 'Pick a service, then a day, then a free time: free slots come from the opening hours minus existing bookings (and breaks), shown as inline buttons, with a Back button at each step',
+      'Confirm with buttons (Confirm / Change / Cancel): the booking is saved with the customer\'s Telegram user id and name, ' + (classes ? 'the spot is taken inside a transaction so the class cannot be overbooked' : 'the slot is locked so it cannot be double-booked') + ', and /mybookings lists upcoming bookings with Cancel and Reschedule buttons',
+      'Reminders the day before and a couple of hours before (users who blocked the bot are skipped, not retried forever), plus a message to the owner\'s chat for each new booking or cancellation and a /today agenda only the owner can run');
+    boss = 'A calendar that never ' + (classes ? 'overbooks' : 'double-books') + ': two customers tapping the same ' + (classes ? 'last spot' : 'slot') + ' at once, stale buttons from an old message (re-check before saving), time zones and opening hours with breaks, cancellations that free the ' + (classes ? 'spot (and move the waitlist up)' : 'slot') + ', reminders that must survive a restart, and users who block the bot';
+  }
+  // "a discord bot for d&d session scheduling": propose dates, collect availability with buttons, lock one in, remind the group
+  const dcSchedA = keys[0] === 'bot' && !secondary && dcSched(lower);
+  if (dcSchedA) {
+    const what = /\b(d&d|dnd)\b/.test(lower) ? 'D&D Session' : /\bttrpg\b/.test(lower) ? 'TTRPG Session' : /\braids?\b/.test(lower) ? 'Raid Night' : /\bgame nights?\b/.test(lower) ? 'Game Night' : /\bmovie nights?\b/.test(lower) ? 'Movie Night' : /\bscrims?\b/.test(lower) ? 'Scrim' : /\bcampaigns?\b/.test(lower) ? 'Campaign Session' : /\btournaments?\b/.test(lower) ? 'Tournament' : 'Event';
+    name = what + ' Scheduler';
+    stack.length = 0;
+    [['Node.js + discord.js', 'Slash commands, buttons and scheduled events are all in discord.js; easy for AI tools to write.'],
+     ['SQLite (better-sqlite3): polls, options, votes, locked sessions, sent reminders', 'Polls and reminders must survive a bot restart.'],
+     ['Discord timestamps (<t:unix:F> and <t:unix:R>) + Luxon for time zones', 'Discord shows every time in each member\'s own time zone, so nobody does time-zone math; store everything as UTC.'],
+     ['Guild Scheduled Events (guild.scheduledEvents.create)', 'The locked date shows up in the server\'s Events list with an Interested button and Discord\'s own reminder.'],
+     ['Railway / Fly.io (always on) + dotenv', 'Reminders need a long-running process; keep the bot token out of the repo.']].forEach(([tech, why]) => stack.push({ tech, why }));
+    must.length = 0;
+    must.push('/schedule new with a title and 2-5 candidate dates and times (parsed in the organizer\'s time zone, shown as Discord timestamps), posted as an embed with one button per option',
+      'Members tap the options they can make (tap again to remove); the embed updates live with names and counts per option, and the best option is highlighted',
+      '/schedule lock (organizer only) picks the winning option, posts the result, pings the ' + (what === 'Raid Night' ? 'raid role' : 'group role') + ' and creates a Discord scheduled event for it',
+      'Reminders 24 hours and 1 hour before the locked time, saved in SQLite so they still fire after a restart, plus /schedule cancel and a weekly repeat option for regular ' + (what === 'Event' ? 'events' : what.toLowerCase().replace(/^d&d/, 'D&D').replace(/^ttrpg/, 'TTRPG') + 's'));
+    boss = 'Time and state that hold up: time zones and daylight saving (store UTC, show Discord timestamps), button clicks answered within 3 seconds, polls and reminders that survive restarts without firing twice, the Manage Events permission for scheduled events, and organizers vs members on who can lock or cancel';
+  }
+  // "a newsletter signup landing page for my podcast": one fast static page with one call to action and an email form
+  const landA = keys[0] === 'web' && !secondary && landingPage(lower);
+  if (landA) {
+    const wl = /\b(waitlist|wait list|coming soon|pre-?launch|early access)\b/.test(lower), nl = /\bnewsletter\b/.test(lower);
+    const forW = ((lower.match(/\bfor (?:my|our|the|a|an) ([a-z0-9]+(?: [a-z0-9]+)?)\s*$/) || [])[1] || '').split(' ').filter(w => w && !STOP.has(w) && !FILLER.has(w) && !/^(new|upcoming|small|little)$/.test(w));
+    name = (forW.length ? titleCase(forW.join(' ')) + ' ' : '') + (wl ? 'Waitlist ' : nl ? 'Newsletter ' : '') + 'Landing Page';
+    name = fixCase(name);
+    stack.length = 0;
+    [['Astro + Tailwind CSS', 'Ships a static page with almost no JavaScript, so it loads fast and scores well on Lighthouse; AI tools write Astro pages well.'],
+     [nl ? 'Your newsletter provider\'s embed form or API (Buttondown, Kit, beehiiv or Substack)' : 'An email list provider (Buttondown, Kit, Loops or Resend Audiences) via its form endpoint or API', 'Signups land straight in the list you will email, with double opt-in and unsubscribe handled for you; no database to run.'],
+     ['A serverless form handler (Netlify Function or Vercel Function) only if the provider needs a secret API key', 'Keeps the key off the page and adds a honeypot / rate limit against bot signups.'],
+     ['Plausible or GoatCounter (privacy-friendly analytics)', 'Counts visits and signups so you know the conversion rate, without a cookie banner.'],
+     ['Netlify / Vercel (free tier, custom domain)', 'Deploys on every push with HTTPS and preview URLs.']].forEach(([tech, why]) => stack.push({ tech, why }));
+    must.length = 0;
+    must.push('A hero that says what it is and who it is for in one sentence, with one call to action (the email form) above the fold on phone and desktop',
+      'The email form posts to the provider: double opt-in, a honeypot field against bots, clear loading / success / error states, and a "check your inbox" message after signup',
+      wl ? 'Two or three short sections: what problem it solves, what early access gets you, and a launch date or "we will email you once"' : nl ? 'Two or three short sections: what each issue covers, how often it comes out, and a link to a past issue or episode' : 'Two or three short sections: what it does, who it is for, and one proof point (a screenshot, a quote or a number)',
+      'SEO and sharing basics: a title and meta description, an Open Graph image, a favicon, a privacy note next to the form, and a signup event in analytics');
+    boss = 'Getting real signups, not just a page: one clear promise above the fold, a form that works with JavaScript off and on phones, bots filling the form (honeypot, double opt-in), emails landing in spam (verify your sending domain with SPF / DKIM at the provider), and measuring visits to signups';
   }
   // "a website that compares gpu prices": one product, prices from several retailers, sorted, with affiliate links
   const priceCmp = /^(web|mobile|data)$/.test(keys[0]) && !secondary && !gameDeal && priceCompare(lower);
@@ -2653,7 +2761,11 @@ function generate(idea) {
   if (mcBot) { ['Leaderboards', 'Achievement badges', 'Discord share button', 'Steam / game API integration', 'Share / invite flow'].forEach(l => loot.delete(l)); lootFront(['A browser view of what the bot sees (prismarine-viewer)', 'Drop everything into a chest and come back to keep working', 'An LLM planner that picks the next task later (see the Minecraft AI agent plan)']); }
   if (waBook) { ['Leaderboards', 'Achievement badges', 'Discord share button', 'Steam / game API integration', 'Share / invite flow', 'Model picker', 'Conversation memory'].forEach(l => loot.delete(l)); lootFront(['Deposits or prepayment with a WhatsApp Pay / Stripe payment link before confirming', 'A daily agenda message to the owner each morning, and a web page for the owner to block days off']); }
   if (emuPlay) { ['Leaderboards', 'Achievement badges', 'Share / invite flow'].forEach(l => loot.delete(l)); lootFront(['A live window or GIF of the run, stitched from the saved screenshots', 'Benchmark goals (badges, levels cleared, steps taken) to compare models and prompts', 'Map overlay drawn from RAM coordinates showing where the agent walked']); }
-  if (ffTradeA) { ['Model picker', 'Conversation memory', 'Steam / game API integration', 'Achievement badges', 'Leaderboards'].forEach(l => loot.delete(l)); lootFront(['Import your league from Sleeper so only rostered players show on each side', 'Dynasty vs redraft values, and a 3-team trade mode']); }
+  if (ffHelpA) { ['Model picker', 'Conversation memory', 'Steam / game API integration', 'Achievement badges', 'Leaderboards', 'Share / invite flow'].forEach(l => loot.delete(l)); lootFront([ffHelpA && /\b(waivers?|waiver wire|pick ?ups?|free agents?)\b/.test(lower) ? 'FAAB bid suggestions from your league\'s past waiver bids' : 'An optimal lineup button that fills every spot at once', 'An email or push alert when a starter is ruled out before lock']); }
+  if (tgBook) { ['Leaderboards', 'Achievement badges', 'Discord share button', 'Steam / game API integration', 'Share / invite flow', 'Model picker', 'Conversation memory'].forEach(l => loot.delete(l)); lootFront(['Deposits with Telegram Payments (or a Stripe link) before confirming', 'A Telegram Mini App with a calendar view for picking the slot']); }
+  if (dcSchedA) { ['Steam / game API integration', 'Model picker', 'Conversation memory', 'Achievement badges'].forEach(l => loot.delete(l)); lootFront(['Attendance tracking: who said yes and who showed up, per member', 'Google Calendar (.ics) link on the locked session']); }
+  if (landA) { ['Leaderboards', 'Achievement badges', 'Discord share button', 'Steam / game API integration', 'Model picker', 'Conversation memory'].forEach(l => loot.delete(l)); lootFront(['A referral link that moves people up the list when friends sign up', 'An A/B test of two headlines with the signup rate for each']); }
+  if (ffTradeA) { ['Model picker', 'Conversation memory', 'Steam / game API integration', 'Achievement badges', 'Leaderboards'].forEach(l => loot.delete(l)); lootFront(['Import your league from ' + (ffSp === 'football' || ffSp === 'basketball' ? 'Sleeper' : 'Yahoo or ESPN') + ' so only rostered players show on each side', 'Dynasty vs redraft values, and a 3-team trade mode']); }
   if (priceCmp) { ['Model picker', 'Conversation memory', 'Steam / game API integration', 'Achievement badges', 'Leaderboards'].forEach(l => loot.delete(l)); lootFront(['Price drop alerts by email when a watched product goes below a target price', 'Side-by-side spec comparison of two products']); }
   if (redditDeal) { ['Leaderboards', 'Achievement badges', 'Discord share button', 'Steam / game API integration', 'Share / invite flow'].forEach(l => loot.delete(l)); lootFront(['Price history low from IsThereAnyDeal next to each alert', 'A daily digest instead of one ping per deal', 'More subreddits in the same run (r/FreeGameFindings, r/NintendoSwitchDeals)']); }
   if (mcAgent) { ['Leaderboards', 'Achievement badges', 'Discord share button', 'Steam / game API integration', 'Model picker', 'Conversation memory'].forEach(l => loot.delete(l)); lootFront(['A skill library the agent writes and saves for itself (Voyager-style), checked before reuse', 'A browser view of what the bot sees (prismarine-viewer)', 'An eval set of 10 goals (wood, stone pickaxe, a shelter) with pass rates per model']); }
