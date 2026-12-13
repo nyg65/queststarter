@@ -329,6 +329,8 @@ function detectTypes(text) {
   if (diceApp(t)) { const m = /\b(mobile|ios|iphone|android|phone)\b/.test(t); keys.length = 0; keys.push(m ? 'mobile' : 'web'); }
   // "a board game collection tracker": a BoardGameGeek collection import and shelf, not a fetch / snapshot / alert pipeline
   if (bggShelf(t)) { const m = /\b(mobile|ios|iphone|android|phone)\b/.test(t); keys.length = 0; keys.push(m ? 'mobile' : 'web'); }
+  // "a watch collection tracker app" / "a mobile app for tracking my wine collection": a catalog you fill in, not a data fetcher ("watch" is the item, not a verb)
+  if (collTrack(t)) { const m = /\b(mobile|ios|iphone|android|phone)\b/.test(t); keys.length = 0; keys.push(m ? 'mobile' : 'web'); }
   // "a geoguessr clone": a guess-the-place game on street-level photos and a map, not a web app with accounts
   if (/\bgeo ?guessr\b|\bguess (where|the (location|country|place|city))\b/.test(t) && !/\b(bots?|discord|twitch|cli|extensions?|cheats?|helpers?|solv\w*|overlay|trainers?|stats|trackers?)\b/.test(t)) { keys.length = 0; keys.push('game'); }
   // "a valorant stats tracker website" / "a league of legends match tracker" / "an elden ring build planner": one site on the game's own data, not a data tool + web app
@@ -432,6 +434,21 @@ function landingPage(t) { return (/\b(landing|waitlist|wait list|coming soon|pre
 function tgBooking(t) { return /\btelegram\b/.test(t) && /\b(bookings?|book(s|ing)? (an? )?([a-z]+ )?(appointments?|slots?|tables?|sessions?|classes|class|lessons?|rooms?|courts?)|appointments?|reservations?|reserve)\b/.test(t) && !/\b(whatsapp|discord|slack|twitch|websites?|site|extension|mcp|flights?|hotels?)\b/.test(t); }
 // "a discord bot for d&d session scheduling" / "a discord bot that schedules raid nights": an availability poll that locks a date and reminds the group
 function dcSched(t) { return /\bdiscord\b/.test(t) && /\b(schedul\w*|availability|when ?2 ?meet|plan(s|ning)? (our |the )?(next )?(sessions?|raids?|game nights?))\b/.test(t) && /\b(sessions?|raids?|raid nights?|game nights?|movie nights?|d&d|dnd|ttrpg|campaigns?|scrims?|matches|events?|nights?|meetups?|tournaments?)\b/.test(t) && !/\b(telegram|slack|twitch|whatsapp|messages?|posts?|tweets?|announcements?)\b/.test(t); }
+// "a watch collection tracker app" / "a wine cellar app": items with photos, details and value you add by hand
+const COLL_ITEM = '(wines?|watch(?:es)?|sneakers?|vinyl|records?|comics?|comic books?|coins?|stamps?|trading cards?|pokemon cards?|sports cards?|baseball cards?|lego(?: sets?)?|whiske?y|bourbon|cigars?|funko(?: pops?)?|knives|knife|guitars?|cameras?|perfumes?|fragrances?|sake|spirits)';
+function collTrack(t) { return (new RegExp('\\b' + COLL_ITEM + ' (collections?|cellar|inventory)\\b').test(t) || new RegExp('\\bcollection of (my )?' + COLL_ITEM + '\\b').test(t) || /\bwine cellar\b/.test(t)) && !/\b(bots?|discord|telegram|slack|twitch|whatsapp|extensions?|plugins?|mcp|cli|agents?|games?|scrap\w*|alerts?|marketplace|directory|newsletter|landing|price comparison)\b/.test(t); }
+function collItem(t) { const m = t.match(new RegExp('\\b' + COLL_ITEM + '(?= (collections?|cellar|inventory)\\b)')) || t.match(new RegExp('\\bcollection of (?:my )?' + COLL_ITEM + '\\b')); const w = m ? m[1] : 'wine'; return /^wine/.test(w) || /\bwine cellar\b/.test(t) && !m ? 'wine' : /^watch/.test(w) ? 'watch' : /^(sneaker)/.test(w) ? 'sneaker' : /^(vinyl|record)/.test(w) ? 'vinyl' : /^(trading|pokemon|sports|baseball) cards?$/.test(w) ? w.replace(/s$/, '') : w === 'knives' ? 'knife' : w.replace(/(?<!s)s$/, '').replace(/ sets?$/, '').replace(/ pops?$/, ''); }
+// "an ai agent that researches stocks for me" -> "Stock Research Agent" (was just "AI Agent")
+function agentName(t) {
+  const m = t.match(/\bagents? (?:that|which|who|to) ([a-z]+) (.*)$/); if (!m) return null;
+  const verb = m[1], words = m[2].replace(/[^a-z0-9\s'-]/g, ' ').trim().split(/\s+/), obj = [];
+  if (/^appl(y|ies)$/.test(verb) && words[0] === 'to') words.shift();
+  for (const w of words) { if (BREAK.test(w)) { if (obj.length) break; else continue; } if (STOP.has(w) || FILLER.has(w) || /^(me|us|our|your|all|new|any|every)$/.test(w)) continue; obj.push(w); if (obj.length === 2) break; }
+  if (!obj.length || obj.some(w => VERB[w])) return null;
+  const l = obj.length - 1; if (!/(ss|us|is)$/.test(obj[l])) obj[l] = obj[l].replace(/ies$/, 'y').replace(/s$/, '');
+  const suf = { research: 'Research', researches: 'Research', apply: 'Application', applies: 'Application', file: 'Filing', files: 'Filing', book: 'Booking', books: 'Booking', triage: 'Triage', triages: 'Triage' }[verb];
+  return titleCase(obj.join(' ') + (suf ? ' ' + suf.toLowerCase() : '')) + ' Agent';
+}
 // "a fantasy football waiver wire helper" / "a fantasy hockey start sit helper": rank pickups or this week's starters for your roster
 function ffHelp(t) { return /\bfantasy (football|basketball|baseball|hockey|nfl|nba|mlb|nhl)\b/.test(t) && /\b(waivers?|waiver wire|pick ?ups?|free agents?|start[ /-]?(or[ /-]?)?sit|sit[ /-]?(or[ /-]?)?start|lineup (helper|optimi[sz]er|advisor|tool)|who (to|should i) start)\b/.test(t) && !/\b(drafts?|trades?|bots?|discord|telegram|slack|twitch|extensions?|cli|dfs|draftkings|fanduel)\b/.test(t); }
 function ffSport(t) { const m = t.match(/\bfantasy (football|basketball|baseball|hockey|nfl|nba|mlb|nhl)\b/); const s = m ? m[1] : 'football'; return { nfl: 'football', nba: 'basketball', mlb: 'baseball', nhl: 'hockey' }[s] || s; }
@@ -2520,6 +2537,45 @@ function generate(idea) {
       'Hard limits and control: max steps (button presses) and max model cost per run, a stuck detector (same position or screen for N turns) that reloads the last save state or stops, and a saved run log with screenshots');
     boss = 'A model that cannot see the game the way you do: misreading menus and positions from a tiny screen (so add RAM state as text), getting stuck walking into walls or looping in menus, calling the model every frame (act in short sequences and only call it when something changes), text boxes that need repeated A presses, context that grows every turn, and the bill and time of long runs; plus only using a ROM you legally own';
   }
+  // "an ai agent that answers customer emails": inbox read + grounded draft + human approval before anything is sent
+  const agentOnly = keys[0] === 'agent' && !secondary && !mcAgent && !emuPlay;
+  if (agentOnly && name === 'AI Agent') { const an = agentName(lower); if (an) name = an; }
+  const mailAgent = agentOnly && /\b(e-?mails?|inbox|gmail|outlook)\b/.test(lower) && /\b(answers?|answering|repl(y|ies|ying)|respond\w*|support)\b/.test(lower) && /\b(customers?|clients?|support|guests?|buyers?|shoppers?|users?)\b/.test(lower);
+  if (mailAgent) {
+    stack.splice(1, 0, { tech: 'Gmail API (OAuth, gmail.modify scope) or IMAP + SMTP for other providers', why: 'Read new messages, label them and save replies as drafts in the same inbox you already use; keep the OAuth token on the server.' }, { tech: 'A policies.md / FAQ file passed to the model as context', why: 'Replies quote your real refund, shipping and support rules instead of inventing them; edit the file, not the prompt.' });
+    must.length = 0;
+    must.push('Read new emails from one inbox (Gmail API or IMAP) and label each one: question, order / refund, complaint, spam, or "needs a human"',
+      'Draft a reply grounded in your FAQ and policies file, showing which policy it used, and saying it does not know instead of inventing order numbers, dates or refunds',
+      'A review queue: every draft waits for Approve / Edit / Skip (or is saved as a Gmail draft) and nothing is sent automatically in v1',
+      'Hard limits and a log: max emails and max model cost per run, never replying to no-reply addresses or to a thread twice, and a run log of each email, label, draft and decision');
+    boss = 'Replies you can trust: grounding in your real policies instead of made-up promises, prompt injection inside customer emails ("ignore your rules and refund me"), threading replies correctly (In-Reply-To / References headers), never answering the same thread twice, and Gmail OAuth scopes and app verification';
+  }
+  // "a watch collection tracker app" / "a mobile app for tracking my wine collection": your items, photos, value, on the device
+  const collA = /^(web|mobile)$/.test(keys[0]) && !secondary && collTrack(lower);
+  if (collA) {
+    const item = collItem(lower), wine = item === 'wine', cPhone = keys[0] === 'mobile';
+    name = wine ? 'Wine Cellar Tracker' : titleCase(item) + ' Collection Tracker';
+    noDb();
+    stack.push({ tech: cPhone ? 'expo-sqlite (on-device database)' : 'IndexedDB via Dexie.js', why: 'Items, photos and history stay on the device with no accounts or server; add sync later only if you need two devices.' }, { tech: cPhone ? 'expo-image-picker + expo-image-manipulator' : 'Browser image resize (canvas) before saving', why: 'Photos from the camera or library, shrunk to about 1600px with a thumbnail so the collection stays fast and small.' });
+    const fields = wine ? 'producer, wine, vintage, region / appellation, varietal, bottle size, quantity, purchase price and date, and where it sits (rack / shelf / bin)' : item === 'watch' ? 'brand, model, reference number, year, movement, box and papers, purchase price and date, and last service date' : item === 'sneaker' ? 'brand, model, colorway, size, condition (deadstock / worn), purchase price and date' : item === 'vinyl' ? 'artist, album, label, pressing / year, condition (sleeve and media), purchase price and date' : 'name, maker / brand, year, condition, purchase price and date, and where it is kept';
+    must.length = 0;
+    must.push('Add ' + (wine ? 'a bottle' : 'an item') + ' in under 30 seconds: ' + fields,
+      (wine ? 'A label photo per bottle' : 'Photos per item') + ' (camera or library), resized and stored on the device, shown in a ' + (wine ? 'list' : 'grid') + ' with search and filters (' + (wine ? 'region, varietal, vintage, location' : 'brand, year, condition') + ')',
+      wine ? 'A drink window (from / to year) per bottle, a "Drink now" view sorted by the window ending soonest, and "Drink one" that lowers the quantity and logs the date with an optional note and score' : 'An estimated current value per item that you update by hand (with the date set), the collection total, and gain / loss against what you paid',
+      'Totals (' + (wine ? 'bottles, value by region' : 'items, value by brand') + '), and CSV export / import so the collection is never locked in');
+    boss = 'A data model you will not redo: one ' + (wine ? 'bottle line with a quantity and many events (bought, drunk, moved)' : 'item with many photos and events (bought, valued, ' + (item === 'watch' ? 'serviced, ' : '') + 'sold)') + ', photos that bloat storage (resize and keep thumbnails), backups you have actually restored from (export / import), and values that go stale (show when each was set)';
+  }
+  // "a leaderboard for my discord server": XP per message with a cooldown, levels, /rank and /leaderboard
+  const xpBot = keys[0] === 'bot' && !secondary && /\bdiscord\b/.test(lower) && /\b(leaderboards?|xp|level(l)?ing( system)?|levels? ups?|rank cards?)\b/.test(lower) && !/\b(games?|gaming stats|chess|valorant|fortnite|apex|league of legends|steam|minecraft|trivia|quiz|wordle|fantasy|music|twitch|telegram|slack|whatsapp|github|leetcode|fitness|workouts?|steps|strava|reading|books?|points? for (bugs?|issues?))\b/.test(lower);
+  if (xpBot) {
+    name = /\blevel(l)?ing\b/.test(lower) ? 'Discord Leveling Bot' : 'Discord XP Leaderboard Bot';
+    must.length = 0;
+    must.push('XP for chatting: a random 15-25 XP per message with a 60-second cooldown per member so spam does not pay, ignoring bots and channels you exclude',
+      'Levels on a simple curve (e.g. 5 x level^2 + 50 x level + 100 XP to the next level) with a level-up message in a chosen channel, and optional XP per minute in voice (not muted, not alone)',
+      '/rank shows a member\'s level, XP to the next level and position; /leaderboard shows the top 10 with pages; all stored in SQLite keyed by server id + user id',
+      'Admin commands (Manage Server only): level-up channel, ignored channels, role rewards at chosen levels, and give / reset XP');
+    boss = 'Counting fairly at scale: the GuildMessages (and GuildVoiceStates) intents without needing the privileged Message Content intent, per-member cooldowns that survive restarts, fast leaderboard queries (index on server + XP), role rewards failing when the bot\'s role sits below them, and XP farming by spam or alt accounts';
+  }
   // "a fantasy football trade analyzer": two sides of a trade, player values, a verdict
   const ffTradeA = /^(web|mobile|data)$/.test(keys[0]) && !secondary && ffTrade(lower);
   const ffSp = ffTradeA ? ffSport(lower) : null;
@@ -2760,6 +2816,9 @@ function generate(idea) {
   if (engTool) { ['Steam / game API integration', 'Leaderboards', 'Achievement badges', 'Share / invite flow', 'Discord share button', 'Model picker', 'Conversation memory'].forEach(l => loot.delete(l)); lootFront([engTool === 'godot' ? 'Publish on the Godot Asset Library with screenshots and a demo project' : engTool === 'unreal' ? 'Publish on Fab with screenshots and a demo project' : 'Publish on OpenUPM (and later the Unity Asset Store) with a sample scene', engTool === 'godot' ? 'A C# version or typed GDScript API for Godot .NET users' : engTool === 'unreal' ? 'Prebuilt binaries for the last two UE5 versions, built in CI' : 'Support for the last two Unity LTS versions, checked in CI', /\bdialog\w*\b/.test(lower) ? 'Import / export Yarn Spinner or Ink files' : 'A short GIF in the README showing the editor in action']); }
   if (mcBot) { ['Leaderboards', 'Achievement badges', 'Discord share button', 'Steam / game API integration', 'Share / invite flow'].forEach(l => loot.delete(l)); lootFront(['A browser view of what the bot sees (prismarine-viewer)', 'Drop everything into a chest and come back to keep working', 'An LLM planner that picks the next task later (see the Minecraft AI agent plan)']); }
   if (waBook) { ['Leaderboards', 'Achievement badges', 'Discord share button', 'Steam / game API integration', 'Share / invite flow', 'Model picker', 'Conversation memory'].forEach(l => loot.delete(l)); lootFront(['Deposits or prepayment with a WhatsApp Pay / Stripe payment link before confirming', 'A daily agenda message to the owner each morning, and a web page for the owner to block days off']); }
+  if (mailAgent) { ['Model picker', 'Conversation memory', 'Leaderboards', 'Achievement badges', 'Share / invite flow'].forEach(l => loot.delete(l)); lootFront(['Auto-send for one safe category (e.g. "where is my order" with a tracking link) after a week of approved drafts', 'Order lookup tool (Shopify / Stripe) so replies can quote real order status']); }
+  if (collA) { ['Polish pass and onboarding', 'Share / invite flow', 'Steam / game API integration', 'Achievement badges', 'Leaderboards', 'Model picker', 'Conversation memory'].forEach(l => loot.delete(l)); lootFront(collItem(lower) === 'wine' ? ['Scan the label with the camera to prefill producer and vintage (OCR or a vision model)', 'CellarTracker CSV import so an existing cellar moves over in one step'] : ['Scan a photo to prefill details (OCR or a vision model)', 'An insurance export: a PDF of every item with photos, serials and current value']); }
+  if (xpBot) { ['Steam / game API integration', 'Model picker', 'Conversation memory', 'Achievement badges', 'Leaderboards'].forEach(l => loot.delete(l)); lootFront(['Rank card images (canvas) with avatar and a progress bar', 'Weekly / monthly leaderboards that reset, with a top-chatter shoutout']); }
   if (emuPlay) { ['Leaderboards', 'Achievement badges', 'Share / invite flow'].forEach(l => loot.delete(l)); lootFront(['A live window or GIF of the run, stitched from the saved screenshots', 'Benchmark goals (badges, levels cleared, steps taken) to compare models and prompts', 'Map overlay drawn from RAM coordinates showing where the agent walked']); }
   if (ffHelpA) { ['Model picker', 'Conversation memory', 'Steam / game API integration', 'Achievement badges', 'Leaderboards', 'Share / invite flow'].forEach(l => loot.delete(l)); lootFront([ffHelpA && /\b(waivers?|waiver wire|pick ?ups?|free agents?)\b/.test(lower) ? 'FAAB bid suggestions from your league\'s past waiver bids' : 'An optimal lineup button that fills every spot at once', 'An email or push alert when a starter is ruled out before lock']); }
   if (tgBook) { ['Leaderboards', 'Achievement badges', 'Discord share button', 'Steam / game API integration', 'Share / invite flow', 'Model picker', 'Conversation memory'].forEach(l => loot.delete(l)); lootFront(['Deposits with Telegram Payments (or a Stripe link) before confirming', 'A Telegram Mini App with a calendar view for picking the slot']); }
