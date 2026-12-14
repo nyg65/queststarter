@@ -331,6 +331,8 @@ function detectTypes(text) {
   if (bggShelf(t)) { const m = /\b(mobile|ios|iphone|android|phone)\b/.test(t); keys.length = 0; keys.push(m ? 'mobile' : 'web'); }
   // "a watch collection tracker app" / "a mobile app for tracking my wine collection": a catalog you fill in, not a data fetcher ("watch" is the item, not a verb)
   if (collTrack(t)) { const m = /\b(mobile|ios|iphone|android|phone)\b/.test(t); keys.length = 0; keys.push(m ? 'mobile' : 'web'); }
+  // "a budget tracker web app" / "an expense tracker app for my phone": transactions you enter or import, not a fetch / alert pipeline
+  if (finTrack(t)) { const m = /\b(mobile|ios|iphone|android|phone)\b/.test(t); keys.length = 0; keys.push(m ? 'mobile' : 'web'); }
   // "a geoguessr clone": a guess-the-place game on street-level photos and a map, not a web app with accounts
   if (/\bgeo ?guessr\b|\bguess (where|the (location|country|place|city))\b/.test(t) && !/\b(bots?|discord|twitch|cli|extensions?|cheats?|helpers?|solv\w*|overlay|trainers?|stats|trackers?)\b/.test(t)) { keys.length = 0; keys.push('game'); }
   // "a valorant stats tracker website" / "a league of legends match tracker" / "an elden ring build planner": one site on the game's own data, not a data tool + web app
@@ -438,6 +440,9 @@ function dcSched(t) { return /\bdiscord\b/.test(t) && /\b(schedul\w*|availabilit
 const COLL_ITEM = '(wines?|watch(?:es)?|sneakers?|vinyl|records?|comics?|comic books?|coins?|stamps?|trading cards?|pokemon cards?|sports cards?|baseball cards?|lego(?: sets?)?|whiske?y|bourbon|cigars?|funko(?: pops?)?|knives|knife|guitars?|cameras?|perfumes?|fragrances?|sake|spirits)';
 function collTrack(t) { return (new RegExp('\\b' + COLL_ITEM + ' (collections?|cellar|inventory)\\b').test(t) || new RegExp('\\bcollection of (my )?' + COLL_ITEM + '\\b').test(t) || /\bwine cellar\b/.test(t)) && !/\b(bots?|discord|telegram|slack|twitch|whatsapp|extensions?|plugins?|mcp|cli|agents?|games?|scrap\w*|alerts?|marketplace|directory|newsletter|landing|price comparison)\b/.test(t); }
 function collItem(t) { const m = t.match(new RegExp('\\b' + COLL_ITEM + '(?= (collections?|cellar|inventory)\\b)')) || t.match(new RegExp('\\bcollection of (?:my )?' + COLL_ITEM + '\\b')); const w = m ? m[1] : 'wine'; return /^wine/.test(w) || /\bwine cellar\b/.test(t) && !m ? 'wine' : /^watch/.test(w) ? 'watch' : /^(sneaker)/.test(w) ? 'sneaker' : /^(vinyl|record)/.test(w) ? 'vinyl' : /^(trading|pokemon|sports|baseball) cards?$/.test(w) ? w.replace(/s$/, '') : w === 'knives' ? 'knife' : w.replace(/(?<!s)s$/, '').replace(/ sets?$/, '').replace(/ pops?$/, ''); }
+// "a budget tracker web app" / "a personal finance dashboard": transactions, categories, monthly budgets, CSV bank import
+function finTrack(t) { return (/\b(budget(ing)?|expenses?|spending|personal finances?|household finances?|my finances|money) ?(tracker|tracking|planner|dashboard|manager|app|log)\b/.test(t) || /\btrack (my |our )?(spending|expenses|budget|money|finances)\b/.test(t)) && !/\b(bots?|discord|telegram|slack|twitch|whatsapp|extensions?|plugins?|mcp|cli|agents?|games?|scrap\w*|alerts?|stocks?|crypto|marketplace|split\w*|friends|roommates|business|company|invoices?|ai|llm|gpt)\b/.test(t); }
+function finName(t) { return /\bbudget/.test(t) ? 'Budget Tracker' : /\bexpenses?\b/.test(t) ? 'Expense Tracker' : /\bspending\b/.test(t) ? 'Spending Tracker' : /\bdashboard\b/.test(t) ? 'Personal Finance Dashboard' : 'Personal Finance Tracker'; }
 // "an ai agent that researches stocks for me" -> "Stock Research Agent" (was just "AI Agent")
 function agentName(t) {
   const m = t.match(/\bagents? (?:that|which|who|to) ([a-z]+) (.*)$/); if (!m) return null;
@@ -2565,6 +2570,20 @@ function generate(idea) {
       'Totals (' + (wine ? 'bottles, value by region' : 'items, value by brand') + '), and CSV export / import so the collection is never locked in');
     boss = 'A data model you will not redo: one ' + (wine ? 'bottle line with a quantity and many events (bought, drunk, moved)' : 'item with many photos and events (bought, valued, ' + (item === 'watch' ? 'serviced, ' : '') + 'sold)') + ', photos that bloat storage (resize and keep thumbnails), backups you have actually restored from (export / import), and values that go stale (show when each was set)';
   }
+  // "a budget tracker web app" / "an expense tracker app for my phone": your transactions and budgets, on the device
+  const finA = /^(web|mobile)$/.test(keys[0]) && !secondary && finTrack(lower) && !collA;
+  if (finA) {
+    const fPhone = keys[0] === 'mobile';
+    name = finName(lower);
+    noDb();
+    stack.push({ tech: fPhone ? 'expo-sqlite (on-device database)' : 'IndexedDB via Dexie.js', why: 'Transactions stay on your device with no accounts or server holding your bank data; add sync later only if you need it.' }, { tech: 'Papa Parse (CSV parsing)' + (fPhone ? ' + expo-document-picker' : ''), why: 'Import the CSV your bank already exports instead of typing every purchase or wiring up a bank API on day one.' }, { tech: fPhone ? 'victory-native (charts)' : 'Chart.js', why: 'One spend-by-category chart and one month-over-month bar chart cover most of what a budget view needs.' });
+    must.length = 0;
+    must.push('Add a transaction in under 10 seconds: amount, date, category, account and an optional note (income or expense), with edit and delete, amounts stored as integer cents',
+      'A monthly budget per category with spent / left bars, a warning at 80% and a clear "over budget" state',
+      'CSV import from your bank: map the date / description / amount columns once and remember it, skip duplicate rows on re-import, and auto-categorize with rules you set ("STARBUCKS" -> Coffee)',
+      'A month view: spending by category chart, income vs spending, this month vs last month, and CSV export so your data is never locked in');
+    boss = 'Money math and messy bank data: integer cents instead of floating point, refunds and signs that differ between banks, different CSV columns and date formats per bank, duplicate rows when you import an overlapping range, transfers between your own accounts counted as spending, and budgets for months with uneven bills';
+  }
   // "a leaderboard for my discord server": XP per message with a cooldown, levels, /rank and /leaderboard
   const xpBot = keys[0] === 'bot' && !secondary && /\bdiscord\b/.test(lower) && /\b(leaderboards?|xp|level(l)?ing( system)?|levels? ups?|rank cards?)\b/.test(lower) && !/\b(games?|gaming stats|chess|valorant|fortnite|apex|league of legends|steam|minecraft|trivia|quiz|wordle|fantasy|music|twitch|telegram|slack|whatsapp|github|leetcode|fitness|workouts?|steps|strava|reading|books?|points? for (bugs?|issues?))\b/.test(lower);
   if (xpBot) {
@@ -2817,6 +2836,7 @@ function generate(idea) {
   if (mcBot) { ['Leaderboards', 'Achievement badges', 'Discord share button', 'Steam / game API integration', 'Share / invite flow'].forEach(l => loot.delete(l)); lootFront(['A browser view of what the bot sees (prismarine-viewer)', 'Drop everything into a chest and come back to keep working', 'An LLM planner that picks the next task later (see the Minecraft AI agent plan)']); }
   if (waBook) { ['Leaderboards', 'Achievement badges', 'Discord share button', 'Steam / game API integration', 'Share / invite flow', 'Model picker', 'Conversation memory'].forEach(l => loot.delete(l)); lootFront(['Deposits or prepayment with a WhatsApp Pay / Stripe payment link before confirming', 'A daily agenda message to the owner each morning, and a web page for the owner to block days off']); }
   if (mailAgent) { ['Model picker', 'Conversation memory', 'Leaderboards', 'Achievement badges', 'Share / invite flow'].forEach(l => loot.delete(l)); lootFront(['Auto-send for one safe category (e.g. "where is my order" with a tracking link) after a week of approved drafts', 'Order lookup tool (Shopify / Stripe) so replies can quote real order status']); }
+  if (finA) { ['Steam / game API integration', 'Achievement badges', 'Leaderboards', 'Model picker', 'Conversation memory'].forEach(l => loot.delete(l)); lootFront(['Bank sync with Plaid or SimpleFIN instead of CSV (access tokens kept on a small server, never in the app)', 'Recurring bills and subscriptions detected from repeated payees, with a "due this week" list']); }
   if (collA) { ['Polish pass and onboarding', 'Share / invite flow', 'Steam / game API integration', 'Achievement badges', 'Leaderboards', 'Model picker', 'Conversation memory'].forEach(l => loot.delete(l)); lootFront(collItem(lower) === 'wine' ? ['Scan the label with the camera to prefill producer and vintage (OCR or a vision model)', 'CellarTracker CSV import so an existing cellar moves over in one step'] : ['Scan a photo to prefill details (OCR or a vision model)', 'An insurance export: a PDF of every item with photos, serials and current value']); }
   if (xpBot) { ['Steam / game API integration', 'Model picker', 'Conversation memory', 'Achievement badges', 'Leaderboards'].forEach(l => loot.delete(l)); lootFront(['Rank card images (canvas) with avatar and a progress bar', 'Weekly / monthly leaderboards that reset, with a top-chatter shoutout']); }
   if (emuPlay) { ['Leaderboards', 'Achievement badges', 'Share / invite flow'].forEach(l => loot.delete(l)); lootFront(['A live window or GIF of the run, stitched from the saved screenshots', 'Benchmark goals (badges, levels cleared, steps taken) to compare models and prompts', 'Map overlay drawn from RAM coordinates showing where the agent walked']); }
