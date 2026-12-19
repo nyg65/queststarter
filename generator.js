@@ -341,6 +341,8 @@ function detectTypes(text) {
   if (finTrack(t)) { const m = /\b(mobile|ios|iphone|android|phone)\b/.test(t); keys.length = 0; keys.push(m ? 'mobile' : 'web'); }
   // "a car maintenance tracker" / "an app to track oil changes for my cars": a service log with reminders you fill in, not a fetch / alert pipeline
   if (carMaint(t)) { const m = /\b(mobile|ios|iphone|android|phone)\b/.test(t); keys.length = 0; keys.push(m ? 'mobile' : 'web'); }
+  // "a local-first bookmark manager with full-text search" / "a semantic search engine for my bookmarks" / "an offline-first markdown note-taking app": on-device storage + search, not a fetch/alert data tool
+  if (bookmarkApp(t) || localNotesApp(t)) { const m = /\b(mobile|ios|iphone|android|phone)\b/.test(t); keys.length = 0; keys.push(m ? 'mobile' : 'web'); }
   // "a npm package for date formatting" / "a typescript sdk for my billing api" / "a python package for parsing bank csvs" / "an open source rust crate for json schema validation"
   if (libPkg(t)) { keys.length = 0; keys.push('lib'); }
   // "a geoguessr clone": a guess-the-place game on street-level photos and a map, not a web app with accounts
@@ -476,6 +478,9 @@ function libPkg(t) {
 }
 function carMaint(t) { return /\b(cars?|vehicles?|trucks?|motorcycles?|motorbikes?|autos?|suvs?|rvs?|boats?)\b/.test(t) && (/\b(maintenance|service|servicing|oil changes?|repairs?)( (tracker|tracking|log|logs|logbook|history|records?|reminders?|app|manager|planner|schedule))?\b/.test(t) && /\b(track\w*|log\w*|history|records?|reminders?|remind|app|manager|planner|schedule)\b/.test(t)) && !/\b(bots?|discord|telegram|slack|twitch|whatsapp|extensions?|plugins?|mcp|cli|agents?|games?|sim|simulator|scrap\w*|alerts?|marketplace|booking|book|bookings|shops?|garages? (business|software)|my (auto )?(repair )?business|customers?|clients?|dealers?\w*|rentals?|fleet|parts store|prices?|ai|llm|gpt|obd\w*|dongle|diagnos\w*|bike shares?|bicycles?|ebikes?|e-bikes?)\b/.test(t); }
 function carName(t) { const v = /\bmotorcycles?|motorbikes?\b/.test(t) ? 'Motorcycle' : /\btrucks?\b/.test(t) ? 'Truck' : /\bboats?\b/.test(t) ? 'Boat' : /\brvs?\b/.test(t) ? 'RV' : /\bvehicles?\b/.test(t) ? 'Vehicle' : 'Car'; return v + (/\boil changes?\b/.test(t) && !/\bmaintenance\b/.test(t) ? ' Oil Change Tracker' : ' Maintenance Tracker'); }
+function isLocalFirst(t) { return /\b(local[- ]?first|offline[- ]?first|works? offline)\b/.test(t); }
+function bookmarkApp(t) { return /\bbookmarks?\b/.test(t) && /\b(managers?|organi[sz]ers?|search( engine)?|semantic|full[- ]?text|local[- ]?first|offline[- ]?first|app|web ?app|tool|library|saver|archive)\b/.test(t) && !/\b(bots?|discord|telegram|slack|twitch|whatsapp|extensions?|plugins?|mcp|cli|agents?|games?|scrap\w*|marketplace|social|sharing site|twitter|x\.com)\b/.test(t); }
+function localNotesApp(t) { return isLocalFirst(t) && /\b(notes?|note[- ]?taking|markdown|knowledge ?base|second brain|wiki|journal)\b/.test(t) && !/\b(bots?|discord|telegram|slack|twitch|whatsapp|extensions?|plugins?|mcp|cli|agents?|chatbots?|rag|games?|voice|whisper|transcrib\w*)\b/.test(t); }
 // "an ai agent that researches stocks for me" -> "Stock Research Agent" (was just "AI Agent")
 function agentName(t) {
   const m = t.match(/\bagents? (?:that|which|who|to) ([a-z]+) (.*)$/); if (!m) return null;
@@ -2676,6 +2681,72 @@ function generate(idea) {
       'Reminders due by date or miles, whichever comes first: an interval per service type and vehicle (oil every 5,000 mi or 6 months), a "Due soon / Overdue" list from the last service, today and the odometer, and a notification when one comes due',
       'Receipts: attach photos or PDFs to each service entry, stored on the device, plus CSV export of the whole log (and import) so the history is never locked in');
     boss = 'Reminders you can trust: due by date OR miles (whichever first), estimating today\'s mileage between odometer updates from average miles per day, odometer typos that go backwards, intervals that differ per vehicle and service, scheduling notifications on the device with no server, and receipt photos that bloat storage';
+  }
+  // "a local-first bookmark manager with full-text search" / "a semantic search engine for my bookmarks": on-device storage + instant search
+  const bmA = /^(web|mobile)$/.test(keys[0]) && !secondary && bookmarkApp(lower) && !collA && !finA && !carA;
+  if (bmA) {
+    const bPhone = keys[0] === 'mobile';
+    const semantic = /\b(semantic|vector|embedding|ai search|natural language|meaning)\b/.test(lower);
+    const loc = isLocalFirst(lower);
+    name = semantic ? 'Bookmark Semantic Search' : (loc ? (/\boffline[- ]?first\b/.test(lower) ? 'Offline-First ' : 'Local-First ') : '') + 'Bookmark Manager';
+    noDb();
+    { const li = stack.findIndex(x => /^localStorage/.test(x.tech)); if (li >= 0) stack.splice(li, 1); }
+    stack.push(
+      { tech: bPhone ? 'expo-sqlite (on-device database)' : 'IndexedDB via Dexie.js', why: 'Bookmarks, tags, notes and cached page text stay on your device with no accounts required; works offline and feels instant.' },
+      semantic
+        ? { tech: 'Embeddings (Transformers.js in-browser or text-embedding-3-small via one server route) + MiniSearch hybrid keyword search', why: 'Matches both concepts ("fast sqlite writes") and exact words/domains without needing a hosted vector database.' }
+        : { tech: 'MiniSearch (client-side full-text search index)', why: 'Instant prefix, fuzzy and field-weighted search across titles, URLs, tags and saved page text with zero server round-trips.' },
+      { tech: 'Netscape HTML bookmark importer + one tiny metadata-fetch route (or browser bookmarklet)', why: 'Import your existing browser bookmarks in one click and grab page title, favicon and clean text without CORS errors.' }
+    );
+    must.length = 0;
+    if (semantic) {
+      must.push(
+        'Import browser bookmarks (Netscape HTML export) or paste URLs: fetch title, description and clean page text, strip tracking params (?utm_...) and skip duplicates',
+        'Embed each bookmark\'s title, tags, notes and excerpt into a vector alongside a keyword index so hybrid search matches both exact words and concepts',
+        'Instant search bar showing ranked results with highlighted match snippets, domain and tag filters, and a quick preview drawer',
+        'Background indexing queue with progress and retry for failed pages, plus full JSON and Netscape HTML export so your library is never locked in'
+      );
+      boss = 'Search quality and indexing speed: pages behind logins or bot blocks returning empty text, chunking long articles vs short links so vectors stay sharp, blending keyword (BM25) and semantic (cosine) scores so exact titles still rank #1, and batching embeddings without rate limits or freezing the tab';
+    } else {
+      must.push(
+        'Save a URL in under 5 seconds (paste, bookmarklet or Netscape HTML browser import): auto-fetch title, favicon and clean page text, plus tags and an optional note',
+        'Instant local full-text search across title, URL, tags, notes and saved page text with highlighted snippets and tag/domain filters — works offline with zero server latency',
+        'Organize and tidy: tags, collections/folders, unread/archived toggle, duplicate URL detection (ignoring ?utm_ tracking params), and a dead-link check',
+        'Full JSON and Netscape HTML export/import (plus navigator.storage.persist()) so your bookmarks survive browser clears and are never locked in'
+      );
+      boss = 'Fast search and clean page capture without a server: CORS blocking client-side URL fetches (use a tiny metadata proxy or bookmarklet), messy HTML or paywalled pages turning into junk text, keeping the full-text index in sync with IndexedDB across edits and imports, duplicate URLs with tracking params, and browser storage eviction';
+    }
+  }
+  // "an offline-first markdown note-taking app with full-text search": local notes + instant search, no accounts
+  const notesA = /^(web|mobile)$/.test(keys[0]) && !secondary && localNotesApp(lower) && !collA && !finA && !carA && !bmA;
+  if (notesA) {
+    const nPhone = keys[0] === 'mobile';
+    const md = /\bmarkdown\b/.test(lower);
+    const off = /\boffline[- ]?first\b/.test(lower);
+    name = (off ? 'Offline-First ' : 'Local-First ') + (md ? 'Markdown Notes' : 'Notes App');
+    noDb();
+    { const li = stack.findIndex(x => /^localStorage/.test(x.tech)); if (li >= 0) stack.splice(li, 1); }
+    stack.push(
+      { tech: nPhone ? 'expo-sqlite (on-device database)' : 'IndexedDB via Dexie.js', why: 'Notes live on your device so opening, editing and searching work completely offline with no sign-up.' },
+      { tech: 'MiniSearch (instant client-side full-text search)', why: 'Search titles, body text and tags in milliseconds as you type, even offline.' }
+    );
+    if (md) stack.push({ tech: 'CodeMirror 6 (or textarea) + marked + DOMPurify', why: 'Clean Markdown editing with safe live HTML preview and keyboard shortcuts.' });
+    must.length = 0;
+    must.push(
+      'Create and edit ' + (md ? 'Markdown notes with live preview, headings, code blocks and autosave' : 'notes with instant autosave') + ' on every keystroke — works completely offline with zero loading spinners',
+      'Instant full-text search across note titles, body text and tags (Cmd/Ctrl+K) with highlighted snippets and keyboard navigation',
+      'Organize with tags, pinned notes and folders (or [[wiki-links]]), plus fast filtering and sort by recently edited',
+      'Export and import all notes as a zip of plain .md files (or JSON backup) so your writing is never locked in'
+    );
+    boss = 'Never losing a keystroke offline: debounced autosave without cursor jumps, keeping the full-text search index updated on every edit without lag on 1,000+ notes, safe Markdown HTML sanitization (XSS), and browser storage eviction (request navigator.storage.persist() and ship one-click .md export)';
+  }
+  // General local-first / offline-first web app safeguard: never suggest Supabase as the primary store
+  if (keys[0] === 'web' && !secondary && isLocalFirst(lower)) {
+    const si = stack.findIndex(x => /^Supabase/.test(x.tech));
+    if (si >= 0) stack[si] = { tech: 'IndexedDB via Dexie.js', why: 'Local-first storage in the browser so reads, writes and search are instant and work offline; add optional sync later only if you need multiple devices.' };
+    const pi = must.indexOf('Persist data (Supabase or localStorage first)');
+    if (pi >= 0) must[pi] = 'Persist data locally in IndexedDB (works offline) with JSON export/import so nothing is locked in';
+    if (boss === 'Auth and data model — get the schema right before adding features') boss = 'Local data model and offline reliability: clean IndexedDB schema migrations, instant client-side state, and JSON export/import so nothing is lost or locked in';
   }
   // "a leaderboard for my discord server": XP per message with a cooldown, levels, /rank and /leaderboard
   const xpBot = keys[0] === 'bot' && !secondary && /\bdiscord\b/.test(lower) && /\b(leaderboards?|xp|level(l)?ing( system)?|levels? ups?|rank cards?)\b/.test(lower) && !/\b(games?|gaming stats|chess|valorant|fortnite|apex|league of legends|steam|minecraft|trivia|quiz|wordle|fantasy|music|twitch|telegram|slack|whatsapp|github|leetcode|fitness|workouts?|steps|strava|reading|books?|points? for (bugs?|issues?))\b/.test(lower);
