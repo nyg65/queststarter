@@ -343,6 +343,8 @@ function detectTypes(text) {
   if (carMaint(t)) { const m = /\b(mobile|ios|iphone|android|phone)\b/.test(t); keys.length = 0; keys.push(m ? 'mobile' : 'web'); }
   // "a local-first bookmark manager with full-text search" / "a semantic search engine for my bookmarks" / "an offline-first markdown note-taking app": on-device storage + search, not a fetch/alert data tool
   if (bookmarkApp(t) || localNotesApp(t)) { const m = /\b(mobile|ios|iphone|android|phone)\b/.test(t); keys.length = 0; keys.push(m ? 'mobile' : 'web'); }
+  // "a podcast transcript search engine" / "a youtube transcript search engine" / "a meal prep planner for macro tracking" / "a macro tracker for cutting and bulking": search/planning apps, not fetch/alert data pipelines
+  if (transcriptSearchApp(t) || mealMacroApp(t)) { const m = /\b(mobile|ios|iphone|android|phone)\b/.test(t); keys.length = 0; keys.push(m ? 'mobile' : 'web'); }
   // "a npm package for date formatting" / "a typescript sdk for my billing api" / "a python package for parsing bank csvs" / "an open source rust crate for json schema validation"
   if (libPkg(t)) { keys.length = 0; keys.push('lib'); }
   // "a geoguessr clone": a guess-the-place game on street-level photos and a map, not a web app with accounts
@@ -481,6 +483,8 @@ function carName(t) { const v = /\bmotorcycles?|motorbikes?\b/.test(t) ? 'Motorc
 function isLocalFirst(t) { return /\b(local[- ]?first|offline[- ]?first|works? offline)\b/.test(t); }
 function bookmarkApp(t) { return /\bbookmarks?\b/.test(t) && /\b(managers?|organi[sz]ers?|search( engine)?|semantic|full[- ]?text|local[- ]?first|offline[- ]?first|app|web ?app|tool|library|saver|archive)\b/.test(t) && !/\b(bots?|discord|telegram|slack|twitch|whatsapp|extensions?|plugins?|mcp|cli|agents?|games?|scrap\w*|marketplace|social|sharing site|twitter|x\.com)\b/.test(t); }
 function localNotesApp(t) { return isLocalFirst(t) && /\b(notes?|note[- ]?taking|markdown|knowledge ?base|second brain|wiki|journal)\b/.test(t) && !/\b(bots?|discord|telegram|slack|twitch|whatsapp|extensions?|plugins?|mcp|cli|agents?|chatbots?|rag|games?|voice|whisper|transcrib\w*)\b/.test(t); }
+function transcriptSearchApp(t) { return /\btranscripts?\b/.test(t) && /\b(podcasts?|episodes?|youtube|videos?|lectures?|sermons?|interviews?|shows?|audio)\b/.test(t) && /\b(search(able|ing)?|search engine|archive|index|explorer|finder|lookup)\b/.test(t) && !/\b(bots?|discord|telegram|slack|twitch|whatsapp|extensions?|plugins?|mcp|cli|agents?|chatbots?|rag|games?|scrap\w*|marketplace|clips? maker|summariz\w*)\b/.test(t); }
+function mealMacroApp(t) { return (/\bmacros?\b/.test(t) && /\b(track\w*|plan\w*|meal prep\w*|log\w*|count\w*|calc\w*|app|web ?app|tool|cutting|bulking|diet|nutrition|protein|calories?)\b/.test(t) || /\bmeal prep\w*\b/.test(t) && /\b(plan\w*|track\w*|macros?|calories?|protein|nutrition|weekly|schedule|app|web ?app|tool|grocery)\b/.test(t)) && !/\b(ai|llm|gpt|claude|openai|suggest recipes?|bots?|discord|telegram|slack|twitch|whatsapp|extensions?|plugins?|mcp|cli|agents?|chatbots?|games?|marketplace|delivery|catering|restaurants?|clients?|coaches?|business|saas|b2b)\b/.test(t); }
 // "an ai agent that researches stocks for me" -> "Stock Research Agent" (was just "AI Agent")
 function agentName(t) {
   const m = t.match(/\bagents? (?:that|which|who|to) ([a-z]+) (.*)$/); if (!m) return null;
@@ -2739,6 +2743,58 @@ function generate(idea) {
       'Export and import all notes as a zip of plain .md files (or JSON backup) so your writing is never locked in'
     );
     boss = 'Never losing a keystroke offline: debounced autosave without cursor jumps, keeping the full-text search index updated on every edit without lag on 1,000+ notes, safe Markdown HTML sanitization (XSS), and browser storage eviction (request navigator.storage.persist() and ship one-click .md export)';
+  }
+  // "a podcast transcript search engine" / "a youtube transcript search engine": timestamped FTS + jump-to-second playback
+  const tsSearchA = /^(web|mobile)$/.test(keys[0]) && !secondary && transcriptSearchApp(lower) && !collA && !finA && !carA && !bmA && !notesA;
+  if (tsSearchA) {
+    const isYt = /\byoutube\b/.test(lower);
+    const isPod = /\b(podcasts?|episodes?)\b/.test(lower) && !isYt;
+    const isLec = /\blectures?\b/.test(lower) && !isPod && !isYt;
+    const semantic = /\b(semantic|vector|embedding|ai search|natural language)\b/.test(lower);
+    name = isYt ? 'YouTube Transcript Search' : isPod ? 'Podcast Transcript Search' : isLec ? 'Lecture Transcript Search' : 'Transcript Search Engine';
+    noDb();
+    { const li = stack.findIndex(x => /^localStorage/.test(x.tech)); if (li >= 0) stack.splice(li, 1); }
+    stack.push(
+      { tech: 'SQLite FTS5 (better-sqlite3) or Postgres Full-Text Search (tsvector + GIN)', why: 'Fast exact-phrase, prefix and ranked snippet search across thousands of timestamped transcript segments without running Elasticsearch.' },
+      isYt
+        ? { tech: 'YouTube caption ingest script (yt-dlp / TimedText) + Whisper fallback', why: 'Pulls channel or playlist transcripts with exact start/end timestamps once and skips already-indexed videos.' }
+        : { tech: 'RSS feed parser (rss-parser) + podcast:transcript tags (with Whisper / Deepgram fallback)', why: 'Ingests episode metadata and reuses existing RSS transcripts before paying to transcribe audio.' },
+      { tech: isYt ? 'YouTube IFrame Player API (timestamp deep-linking)' : 'HTML5 <audio> player with timestamp seek & deep links (?t=seconds)', why: 'Clicking any search hit jumps straight to the exact second the speaker said the line.' }
+    );
+    if (semantic) stack.push({ tech: 'Hybrid vector embeddings (sqlite-vec or pgvector)', why: 'Blends concept matching with exact keyword/phrase search so both quotes and topics rank well.' });
+    must.length = 0;
+    must.push(
+      isYt
+        ? 'Ingest script: pull videos from a YouTube channel or playlist and store timestamped segments (video_id, start_sec, end_sec, text), reusing captions before falling back to speech-to-text'
+        : 'Ingest script: parse a podcast RSS feed and store timestamped segments (episode_id, start_sec, end_sec, speaker, text), reusing <podcast:transcript> tags before falling back to Whisper/Deepgram',
+      'Instant full-text search with highlighted context snippets, exact phrase matching ("..."), and filters by show/guest or date range',
+      'Click-to-play timestamp player: clicking any hit seeks to start_sec - 2s with a copyable deep link (?t=1234) and one-click quote share',
+      'Incremental re-index job that skips already-indexed episodes and logs failed audio or caption fetches cleanly'
+    );
+    boss = 'Search relevance and timestamp alignment: chunking transcripts into 15-30s overlapping windows so phrases crossing sentence boundaries still match, ranking exact quotes above noisy mentions, speaker names and jargon misspelled by auto-captions, and keeping ingest idempotent so you never pay twice to transcribe the same episode';
+  }
+  // "a meal prep planner for macro tracking" / "a macro tracker for cutting and bulking": macros, batch recipes and consolidated grocery list
+  const macroA = /^(web|mobile)$/.test(keys[0]) && !secondary && mealMacroApp(lower) && !collA && !finA && !carA && !bmA && !notesA && !tsSearchA;
+  if (macroA) {
+    const mPhone = keys[0] === 'mobile';
+    const hasPrep = /\bmeal prep\w*\b/.test(lower);
+    const hasMacro = /\bmacros?\b/.test(lower);
+    name = hasPrep && hasMacro ? 'Meal Prep & Macro Planner' : hasPrep ? 'Meal Prep Planner' : 'Macro Tracker';
+    noDb();
+    { const li = stack.findIndex(x => /^localStorage/.test(x.tech)); if (li >= 0) stack.splice(li, 1); }
+    stack.push(
+      { tech: mPhone ? 'expo-sqlite (on-device database)' : 'IndexedDB via Dexie.js', why: 'Your custom foods, batch recipes, macro targets and weekly meal plans load instantly offline with no forced sign-up.' },
+      { tech: 'USDA FoodData Central API (cached locally) + custom food/recipe library', why: 'Accurate per-100g protein, carbs, fat and calories without paying for a proprietary nutrition API, plus your own reusable meals.' },
+      { tech: 'Macro progress bars / rings (Recharts or lightweight SVG)', why: 'At-a-glance daily and weekly protein, carb, fat and calorie progress against your targets.' }
+    );
+    must.length = 0;
+    must.push(
+      'Daily macro targets (calories, protein, carbs, fat) with a fast food and custom-meal logger supporting gram/serving scaling and one-tap "copy yesterday"',
+      'Weekly meal prep planner: create reusable batch-cooked recipes with per-portion macros, assign them across Mon-Sun slots, and auto-sum each day against your targets',
+      'Auto-generated consolidated grocery list from the week\'s planned meals that merges duplicate ingredients into total weights/units with checkboxes',
+      'Offline-first local storage with full JSON export/import so your custom foods, recipes and meal templates are never locked in'
+    );
+    boss = 'Nutrition math that actually adds up: raw vs cooked weights and gram/oz/cup conversions, scaling batch recipes cleanly to N containers, keeping USDA food search sane without 40 duplicate "chicken breast" entries, and updating daily totals plus grocery quantities live when you swap a meal';
   }
   // General local-first / offline-first web app safeguard: never suggest Supabase as the primary store
   if (keys[0] === 'web' && !secondary && isLocalFirst(lower)) {
