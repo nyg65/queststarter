@@ -345,6 +345,10 @@ function detectTypes(text) {
   if (bookmarkApp(t) || localNotesApp(t)) { const m = /\b(mobile|ios|iphone|android|phone)\b/.test(t); keys.length = 0; keys.push(m ? 'mobile' : 'web'); }
   // "a podcast transcript search engine" / "a youtube transcript search engine" / "a meal prep planner for macro tracking" / "a macro tracker for cutting and bulking": search/planning apps, not fetch/alert data pipelines
   if (transcriptSearchApp(t) || mealMacroApp(t)) { const m = /\b(mobile|ios|iphone|android|phone)\b/.test(t); keys.length = 0; keys.push(m ? 'mobile' : 'web'); }
+  // "a bicycle maintenance tracker" / "a vehicle mileage log for taxes": personal tracker apps, not fetch/alert data pipelines
+  if (bikeMaint(t) || mileageLogApp(t)) { const m = /\b(mobile|ios|iphone|android|phone)\b/.test(t); keys.length = 0; keys.push(m ? 'mobile' : 'web'); }
+  // "a telegram bot that tracks crypto prices" / "a discord bot for crypto price alerts": one price-alert bot, not bot + data tool
+  if (keys.includes('bot') && cryptoPriceBot(t)) { keys.length = 0; keys.push('bot'); }
   // "a npm package for date formatting" / "a typescript sdk for my billing api" / "a python package for parsing bank csvs" / "an open source rust crate for json schema validation"
   if (libPkg(t)) { keys.length = 0; keys.push('lib'); }
   // "a geoguessr clone": a guess-the-place game on street-level photos and a map, not a web app with accounts
@@ -379,7 +383,7 @@ function bggShelf(t) { return /\b(board ?games?|boardgamegeek|bgg)\b/.test(t) &&
 function gameNightSheet(t) { return /\b(game ?nights?|board ?games?|card games?|family games?|tabletop games?|party games?)\b/.test(t) && (/\b(score ?(trackers?|keepers?|sheets?|cards?|boards?)|scorekeep\w*|scoreboards?|keep\w* (track of )?(the )?scores?|track\w* (our |the |my |who )?(scores?|wins?|winners?|won)|wins? (trackers?|tally|tallies)|tally|tallies|who won)\b/.test(t) || /\bgame ?nights? (leaderboards?|standings|trackers?)\b/.test(t)) && !/\b(bots?|discord|telegram|slack|twitch|poker|mahjongg?|riichi|steam|bgg|boardgamegeek|calculat\w*|collections?|prices?|deals?|sales?|api|apex|valorant|fortnite|chess|online|multiplayer)\b/.test(t) && !/\b(games?|game) (with|where|that|like|about|set in|for (two|2|\d) players)\b/.test(t.replace(/\bwho won (our|the|my) (board |card )?games?\b/, '')); }
 function pokerLedger(t) { return /\bpoker\b/.test(t) && /\b(nights?|home games?|buy-?ins?|cash-?outs?|ledgers?|who owes|score ?(trackers?|keepers?|sheets?)|scoreboards?|settle\w*)\b/.test(t) && /\b(track\w*|keep\w*|sheets?|ledgers?|scoreboards?|who owes|settle\w*|calculat\w*|split\w*)\b/.test(t) && !/\b(bots?|discord|telegram|slack|twitch|odds|equity|solvers?|hud|hand histor\w*|bankroll|game with|games? (for|against)|clone|play\w*)\b/.test(t); }
 
-const ACRO = { html: 'HTML', gif: 'GIF', gifs: 'GIFs', dnd: 'D&D', ttrpg: 'TTRPG', ttrpgs: 'TTRPGs', tui: 'TUI', ai: 'AI', rag: 'RAG', mcp: 'MCP', cli: 'CLI', pdfs: 'PDFs', obsidian: 'Obsidian', saas: 'SaaS', claude: 'Claude', cursor: 'Cursor', vscode: 'VS Code', turnbased: 'Turn-Based', api: 'API', llm: 'LLM', gpt: 'GPT', ios: 'iOS', iphone: 'iPhone', mvp: 'MVP', rpg: 'RPG', ui: 'UI', '2d': '2D', '3d': '3D', npc: 'NPC', mmo: 'MMO', fps: 'FPS', pc: 'PC', vr: 'VR', ar: 'AR', youtube: 'YouTube', github: 'GitHub', tiktok: 'TikTok', gpu: 'GPU', cpu: 'CPU', pdf: 'PDF', seo: 'SEO', sql: 'SQL', npcs: 'NPCs', unity: 'Unity', godot: 'Godot', unreal: 'Unreal', ue5: 'UE5', obby: 'Obby', threejs: 'Three.js', webgl: 'WebGL', discord: 'Discord', telegram: 'Telegram', slack: 'Slack', twitter: 'Twitter', reddit: 'Reddit', steam: 'Steam', chrome: 'Chrome', android: 'Android', notion: 'Notion', spotify: 'Spotify', twitch: 'Twitch', minecraft: 'Minecraft', roblox: 'Roblox', xbox: 'Xbox', playstation: 'PlayStation', openai: 'OpenAI', chatgpt: 'ChatGPT', nextjs: 'Next.js', obs: 'OBS', csv: 'CSV', json: 'JSON', npx: 'npx', woocommerce: 'WooCommerce', ollama: 'Ollama', todoist: 'Todoist', raycast: 'Raycast', figma: 'Figma', figjam: 'FigJam', tailwind: 'Tailwind', pico8: 'PICO-8', jira: 'Jira', heic: 'HEIC', jpg: 'JPG', png: 'PNG', url: 'URL', urls: 'URLs', pr: 'PR', prs: 'PRs', rust: 'Rust', golang: 'Go', linkedin: 'LinkedIn', whatsapp: 'WhatsApp', gitlab: 'GitLab', elo: 'Elo', sqlite: 'SQLite', dns: 'DNS', ssl: 'SSL', tls: 'TLS', http: 'HTTP', https: 'HTTPS', javascript: 'JavaScript', typescript: 'TypeScript', rss: 'RSS', sdk: 'SDK', sdks: 'SDKs', csvs: 'CSVs', npm: 'npm', pypi: 'PyPI', yaml: 'YAML', xml: 'XML', graphql: 'GraphQL', oauth: 'OAuth', jwt: 'JWT' };
+const ACRO = { html: 'HTML', crm: 'CRM', s3: 'S3', gif: 'GIF', gifs: 'GIFs', dnd: 'D&D', ttrpg: 'TTRPG', ttrpgs: 'TTRPGs', tui: 'TUI', ai: 'AI', rag: 'RAG', mcp: 'MCP', cli: 'CLI', pdfs: 'PDFs', obsidian: 'Obsidian', saas: 'SaaS', claude: 'Claude', cursor: 'Cursor', vscode: 'VS Code', turnbased: 'Turn-Based', api: 'API', llm: 'LLM', gpt: 'GPT', ios: 'iOS', iphone: 'iPhone', mvp: 'MVP', rpg: 'RPG', ui: 'UI', '2d': '2D', '3d': '3D', npc: 'NPC', mmo: 'MMO', fps: 'FPS', pc: 'PC', vr: 'VR', ar: 'AR', youtube: 'YouTube', github: 'GitHub', tiktok: 'TikTok', gpu: 'GPU', cpu: 'CPU', pdf: 'PDF', seo: 'SEO', sql: 'SQL', npcs: 'NPCs', unity: 'Unity', godot: 'Godot', unreal: 'Unreal', ue5: 'UE5', obby: 'Obby', threejs: 'Three.js', webgl: 'WebGL', discord: 'Discord', telegram: 'Telegram', slack: 'Slack', twitter: 'Twitter', reddit: 'Reddit', steam: 'Steam', chrome: 'Chrome', android: 'Android', notion: 'Notion', spotify: 'Spotify', twitch: 'Twitch', minecraft: 'Minecraft', roblox: 'Roblox', xbox: 'Xbox', playstation: 'PlayStation', openai: 'OpenAI', chatgpt: 'ChatGPT', nextjs: 'Next.js', obs: 'OBS', csv: 'CSV', json: 'JSON', npx: 'npx', woocommerce: 'WooCommerce', ollama: 'Ollama', todoist: 'Todoist', raycast: 'Raycast', figma: 'Figma', figjam: 'FigJam', tailwind: 'Tailwind', pico8: 'PICO-8', jira: 'Jira', heic: 'HEIC', jpg: 'JPG', png: 'PNG', url: 'URL', urls: 'URLs', pr: 'PR', prs: 'PRs', rust: 'Rust', golang: 'Go', linkedin: 'LinkedIn', whatsapp: 'WhatsApp', gitlab: 'GitLab', elo: 'Elo', sqlite: 'SQLite', dns: 'DNS', ssl: 'SSL', tls: 'TLS', http: 'HTTP', https: 'HTTPS', javascript: 'JavaScript', typescript: 'TypeScript', rss: 'RSS', sdk: 'SDK', sdks: 'SDKs', csvs: 'CSVs', npm: 'npm', pypi: 'PyPI', yaml: 'YAML', xml: 'XML', graphql: 'GraphQL', oauth: 'OAuth', jwt: 'JWT' };
 // app names that are also common words ("linear", "stripe"): only treated as brands when naming an MCP server, so "a linear progression game" keeps its lowercase word
 const MCP_BRANDS = { linear: 'Linear', gitlab: 'GitLab', asana: 'Asana', trello: 'Trello', stripe: 'Stripe', shopify: 'Shopify', gmail: 'Gmail', postgres: 'Postgres', postgresql: 'PostgreSQL', supabase: 'Supabase', airtable: 'Airtable', sentry: 'Sentry', vercel: 'Vercel', cloudflare: 'Cloudflare', zotero: 'Zotero', hubspot: 'HubSpot', salesforce: 'Salesforce', confluence: 'Confluence', clickup: 'ClickUp', plex: 'Plex', jellyfin: 'Jellyfin', kubernetes: 'Kubernetes', docker: 'Docker', mongodb: 'MongoDB', redis: 'Redis', anki: 'Anki', readwise: 'Readwise', strava: 'Strava', zendesk: 'Zendesk', intercom: 'Intercom', calendly: 'Calendly', dropbox: 'Dropbox', bluesky: 'Bluesky', mastodon: 'Mastodon', grafana: 'Grafana', datadog: 'Datadog', posthog: 'PostHog', mailchimp: 'Mailchimp', quickbooks: 'QuickBooks', ynab: 'YNAB', basecamp: 'Basecamp', miro: 'Miro', excalidraw: 'Excalidraw', logseq: 'Logseq', raindrop: 'Raindrop', instapaper: 'Instapaper' };
 // classic games people clone to learn: each gets its own loop instead of a player and an enemy
@@ -484,6 +488,9 @@ function isLocalFirst(t) { return /\b(local[- ]?first|offline[- ]?first|works? o
 function bookmarkApp(t) { return /\bbookmarks?\b/.test(t) && /\b(managers?|organi[sz]ers?|search( engine)?|semantic|full[- ]?text|local[- ]?first|offline[- ]?first|app|web ?app|tool|library|saver|archive)\b/.test(t) && !/\b(bots?|discord|telegram|slack|twitch|whatsapp|extensions?|plugins?|mcp|cli|agents?|games?|scrap\w*|marketplace|social|sharing site|twitter|x\.com)\b/.test(t); }
 function localNotesApp(t) { return isLocalFirst(t) && /\b(notes?|note[- ]?taking|markdown|knowledge ?base|second brain|wiki|journal)\b/.test(t) && !/\b(bots?|discord|telegram|slack|twitch|whatsapp|extensions?|plugins?|mcp|cli|agents?|chatbots?|rag|games?|voice|whisper|transcrib\w*)\b/.test(t); }
 function transcriptSearchApp(t) { return /\btranscripts?\b/.test(t) && /\b(podcasts?|episodes?|youtube|videos?|lectures?|sermons?|interviews?|shows?|audio)\b/.test(t) && /\b(search(able|ing)?|search engine|archive|index|explorer|finder|lookup)\b/.test(t) && !/\b(bots?|discord|telegram|slack|twitch|whatsapp|extensions?|plugins?|mcp|cli|agents?|chatbots?|rag|games?|scrap\w*|marketplace|clips? maker|summariz\w*)\b/.test(t); }
+function cryptoPriceBot(t) { return /\b(bots?|discord|telegram|slack|whatsapp)\b/.test(t) && /\b(crypto(currenc\w*)?|bitcoin|btc|ethereum|eth|solana|sol|altcoins?|dogecoin|doge|tokens?|coins?)\b/.test(t) && /\b(prices?|alerts?|track\w*|watch\w*|notif\w*|pings?|tickers?|moves?|drops?|spikes?|pumps?|thresholds?)\b/.test(t) && !/\b(trad(e|ing|er)|buy(ing)?|sell(ing)?|swap\w*|arbitrage|sniper|mev|copy[- ]?trad\w*|rebalanc\w*|auto[- ]?invest|dca|airdrop|nft|mint\w*|games?|sim|simulator|scrap\w*|agents?|extensions?|cli|wallet|portfolio app)\b/.test(t); }
+function bikeMaint(t) { return /\b(bicycles?|bikes?|ebikes?|e-bikes?|road bikes?|mountain bikes?|mtb|gravel bikes?|cycling)\b/.test(t) && /\b(maintenance|service|servicing|repairs?|wear|chain|tires?|brakes?|tune[- ]?ups?|components?|parts?)\b/.test(t) && /\b(track\w*|log\w*|history|records?|reminders?|remind|app|manager|planner|schedule)\b/.test(t) && !/\b(motorbikes?|motorcycles?|bike shares?|rentals?|shops?|business|customers?|clients?|bots?|discord|telegram|slack|extensions?|plugins?|mcp|cli|agents?|games?|sim|simulator|marketplace|scrap\w*|prices?)\b/.test(t); }
+function mileageLogApp(t) { return /\b(mileage|miles|odometer|trips?)\b/.test(t) && /\b(tax(es|able)?|irs|deductions?|business|reimburse\w*|write[- ]?offs?|mileage log)\b/.test(t) && /\b(log\w*|track\w*|app|web ?app|tool|records?|report\w*|export)\b/.test(t) && !/\b(bots?|discord|telegram|slack|extensions?|plugins?|mcp|cli|agents?|games?|fleet|dispatch|delivery|uber|saas|b2b|clients?|scrap\w*)\b/.test(t); }
 function mealMacroApp(t) { return (/\bmacros?\b/.test(t) && /\b(track\w*|plan\w*|meal prep\w*|log\w*|count\w*|calc\w*|app|web ?app|tool|cutting|bulking|diet|nutrition|protein|calories?)\b/.test(t) || /\bmeal prep\w*\b/.test(t) && /\b(plan\w*|track\w*|macros?|calories?|protein|nutrition|weekly|schedule|app|web ?app|tool|grocery)\b/.test(t)) && !/\b(ai|llm|gpt|claude|openai|suggest recipes?|bots?|discord|telegram|slack|twitch|whatsapp|extensions?|plugins?|mcp|cli|agents?|chatbots?|games?|marketplace|delivery|catering|restaurants?|clients?|coaches?|business|saas|b2b)\b/.test(t); }
 // "an ai agent that researches stocks for me" -> "Stock Research Agent" (was just "AI Agent")
 function agentName(t) {
@@ -582,7 +589,7 @@ function projectName(idea) {
     // "writes my dungeon master session recaps" -> "Session Recap Writer": a long noun phrase keeps its last two words (the head noun and one modifier)
     if (obj.length === 3 && /^(Writer|Generator|Summarizer)$/.test(VERB[all[vi]]) && last >= 0 && all[last + 1] && !BREAK.test(all[last + 1]) && !STOP.has(all[last + 1]) && !FILLER.has(all[last + 1]) && !KIND.has(all[last + 1]) && !VERB[all[last + 1]]) { obj.splice(0, 3, obj[2], all[last + 1]); last++; }
     // "writes my blog posts" -> "Blog Post Writer", "writes cover letters" -> "Cover Letter Writer"
-    if (obj.length && /^(Writer|Scheduler)$/.test(VERB[all[vi]]) && /[^s]s$/.test(obj[obj.length - 1]) && !/(us|is)$/.test(obj[obj.length - 1]) && !/^(lyrics|news|minutes|docs|notes|series|status|thanks|terms|stats|specs|ads|dms|prs|faqs|rules)$/.test(obj[obj.length - 1])) obj[obj.length - 1] = obj[obj.length - 1].replace(/ies$/, 'y').replace(/s$/, '');
+    if (obj.length && /^(Writer|Scheduler|Summarizer)$/.test(VERB[all[vi]]) && /[^s]s$/.test(obj[obj.length - 1]) && !/(us|is)$/.test(obj[obj.length - 1]) && !/^(lyrics|news|minutes|docs|notes|series|status|thanks|terms|stats|specs|ads|dms|prs|faqs|rules)$/.test(obj[obj.length - 1])) obj[obj.length - 1] = obj[obj.length - 1].replace(/ies$/, 'y').replace(/s$/, '');
     // "schedules posts on twitter" -> "Twitter Post Scheduler"; "schedules tweets" -> "Tweet Scheduler"
     if (obj.length === 1 && /^(Scheduler|Poster)$/.test(VERB[all[vi]]) && /^(posts?|tweets?|threads?|reels?|videos?|stories)$/.test(obj[0])) { const pf = all.slice(last + 1).find(w => /^(twitter|x|instagram|linkedin|bluesky|threads|mastodon|facebook|tiktok|reddit|youtube|pinterest)$/.test(w)); obj[0] = obj[0].replace(/ies$/, 'y').replace(/s$/, ''); if (pf && obj[0] !== 'tweet') obj.unshift(pf === 'x' ? 'X' : pf); }
     // "reminds my family about birthdays" -> "Family Birthday Reminder"
@@ -679,6 +686,7 @@ function projectName(idea) {
     if (words[0] === 'game' && more.length === 2 && GERUND[more[0]] && all[stopAt] === 'where' && /^(you|players?)$/.test(all[stopAt + 1] || '') && all[stopAt + 2] === more[0]) return titleCase((/(ss|us|is)$/.test(more[1]) ? more[1] : more[1].replace(/(sh|ch|x)es$/, '$1').replace(/ies$/, 'y').replace(/([^s])s$/, '$1')) + ' ' + GERUND[more[0]] + (dimMod ? ' ' + dimMod : '') + ' game');
     if (more.length) return titleCase(more.join(' ') + (dimMod ? ' ' + dimMod : '') + ' ' + words[0]);
   }
+  if (words.length >= 2 && words[words.length - 2] === 'note' && words[words.length - 1] === 'taking') { words.splice(words.length - 2, 2, 'notes'); }
   return titleCase(words.join(' ')) || 'My Project';
 }
 
@@ -1152,10 +1160,11 @@ function generate(idea) {
     must.push('A daily check at a set hour in the group\'s time zone that sends the birthday message on the day, with an optional heads-up a few days before');
     boss = boss.replace(/^Reminders that fire on time for (every user: per-user time zones|the whole channel: one time zone per server) and daylight saving/, 'Birthdays that fire on the right day every year: the group\'s time zone, February 29 birthdays');
   }
-  // "Cleans Up Downloads CLI" -> "Downloads Cleaner CLI"; "backs up my dotfiles" -> "Dotfiles Backup CLI"
+  // "Cleans Up Downloads CLI" -> "Downloads Cleaner CLI"; "backs up my dotfiles" -> "Dotfiles Backup CLI"; "backs up my files to s3" -> "S3 Backup Script"
   if (/\b(Cleaner|Backup)$/.test(name)) {
     name = name.replace(/\b(Folder|Directory|Dir) Cleaner$/, 'Cleaner');
-    if (keys[0] === 'cli' && !/\bCLI$/.test(name)) name += ' CLI';
+    if (name === 'Files Backup' && /\bs3\b/.test(lower)) name = 'S3 Backup' + (/\bscript\b/.test(lower) ? ' Script' : '');
+    if (keys[0] === 'cli' && !/\b(CLI|Script)$/.test(name)) name += ' CLI';
   }
   // "a local llm chatbot that runs on my laptop with ollama": talk to a model on your machine, no cloud API key
   const localLlm = LOCAL_LLM.test(lower) && /^(persona|aiapp|web)$/.test(keys[0]) && !secondary && /\b(chat\w*|assistant|conversation|talks?)\b/.test(lower) && !/\b(monitor\w*|dashboards?|usage|trackers?|costs?|spend\w*|alerts?)\b/.test(lower);
@@ -2804,6 +2813,48 @@ function generate(idea) {
     if (pi >= 0) must[pi] = 'Persist data locally in IndexedDB (works offline) with JSON export/import so nothing is locked in';
     if (boss === 'Auth and data model — get the schema right before adding features') boss = 'Local data model and offline reliability: clean IndexedDB schema migrations, instant client-side state, and JSON export/import so nothing is lost or locked in';
   }
+  // "a bicycle maintenance tracker" / "an e-bike service tracker": bikes, component wear intervals, ride mileage & local storage
+  const bikeA = /^(web|mobile)$/.test(keys[0]) && !secondary && bikeMaint(lower) && !collA && !finA && !carA && !bmA && !notesA && !tsSearchA && !macroA;
+  if (bikeA) {
+    const bPhone = keys[0] === 'mobile';
+    name = /\b(e-?bike)s?\b/.test(lower) ? 'E-Bike Maintenance Tracker' : 'Bicycle Maintenance Tracker';
+    noDb();
+    { const li = stack.findIndex(x => /^localStorage/.test(x.tech)); if (li >= 0) stack.splice(li, 1); }
+    stack.push(
+      { tech: bPhone ? 'expo-sqlite (on-device database)' : 'IndexedDB via Dexie.js', why: 'Your bikes, components, ride mileage and service history stay on your device offline with no accounts or server.' },
+      { tech: 'GPX / Strava CSV ride importer + manual mileage log', why: 'Log a ride in seconds (or import distance from Strava/Garmin exports) to increment wear on every active part on that bike.' },
+      { tech: bPhone ? 'expo-notifications (local reminders)' : 'A "Due soon" banner on open + optional browser notifications', why: 'Wear and time-based service reminders computed locally from component mileage and install dates.' }
+    );
+    must.length = 0;
+    must.push(
+      'A bike stable: add each bike (name, type, total distance) and its tracked components (chain, cassette, tires, brake pads, tubeless sealant, suspension fork) with install mileage and date',
+      'Dual service intervals per component (miles OR months, e.g. wax/lube chain every 200 mi, replace chain every 2,000 mi, refresh sealant every 3 months) with a "Due soon / Overdue" dashboard',
+      'Quick ride mileage logging (manual entry or GPX / Strava CSV import) that updates every active component on that bike in one step, plus a service & part-swap history log',
+      'Local-first storage with one-click JSON and CSV export/import so your maintenance log is never locked in'
+    );
+    boss = 'Component wear math when parts move or get swapped: separating active vs retired components per bike, dual intervals (miles OR months, whichever comes first), preventing duplicate ride imports from double-counting mileage, and keeping local backups portable';
+  }
+  // "a vehicle mileage log for taxes" / "a business mileage tracker": odometer trips, IRS rate deduction & CPA export
+  const mileA = /^(web|mobile)$/.test(keys[0]) && !secondary && mileageLogApp(lower) && !collA && !finA && !carA && !bmA && !notesA && !tsSearchA && !macroA && !bikeA;
+  if (mileA) {
+    const mPhone = keys[0] === 'mobile';
+    name = /\b(tax(es|able)?|irs|deductions?|write[- ]?offs?)\b/.test(lower) ? 'Vehicle Mileage Tax Log' : 'Business Mileage Log';
+    noDb();
+    { const li = stack.findIndex(x => /^localStorage/.test(x.tech)); if (li >= 0) stack.splice(li, 1); }
+    stack.push(
+      { tech: mPhone ? 'expo-sqlite (on-device database)' : 'IndexedDB via Dexie.js', why: 'Every trip, vehicle and odometer reading stays on your device offline; no forced sign-up or cloud lock-in.' },
+      { tech: 'Configurable per-year IRS standard mileage rate table', why: 'Applies the right cents-per-mile rate for each tax year automatically without rewriting prior years when rates change.' },
+      { tech: 'CSV & printable tax-summary PDF export', why: 'Outputs IRS-ready columns (date, vehicle, start/end odometer, miles, purpose, category) ready for Schedule C or your CPA.' }
+    );
+    must.length = 0;
+    must.push(
+      'Fast trip entry: date, vehicle, start and end odometer (or distance), origin -> destination, business purpose, and category (Business / Medical / Charity / Personal)',
+      'Automatic tax deduction totals using the configurable IRS standard mileage rate per tax year, broken down by vehicle, category and quarter',
+      'Saved vehicles and frequent destinations for two-tap repeat trips, plus odometer continuity warnings when a trip overlaps or goes backwards',
+      'One-click annual CSV and printable PDF tax report for Schedule C / CPA handoff, plus full JSON backup and restore'
+    );
+    boss = 'Audit-ready accuracy: keeping odometer readings continuous across trips, applying multi-year IRS standard mileage rates without mutating past years, separating deductible business trips from non-deductible commutes, and exporting a clean full-year log for tax time';
+  }
   // "a leaderboard for my discord server": XP per message with a cooldown, levels, /rank and /leaderboard
   const xpBot = keys[0] === 'bot' && !secondary && /\bdiscord\b/.test(lower) && /\b(leaderboards?|xp|level(l)?ing( system)?|levels? ups?|rank cards?)\b/.test(lower) && !/\b(games?|gaming stats|chess|valorant|fortnite|apex|league of legends|steam|minecraft|trivia|quiz|wordle|fantasy|music|twitch|telegram|slack|whatsapp|github|leetcode|fitness|workouts?|steps|strava|reading|books?|points? for (bugs?|issues?))\b/.test(lower);
   if (xpBot) {
@@ -2814,6 +2865,23 @@ function generate(idea) {
       '/rank shows a member\'s level, XP to the next level and position; /leaderboard shows the top 10 with pages; all stored in SQLite keyed by server id + user id',
       'Admin commands (Manage Server only): level-up channel, ignored channels, role rewards at chosen levels, and give / reset XP');
     boss = 'Counting fairly at scale: the GuildMessages (and GuildVoiceStates) intents without needing the privileged Message Content intent, per-member cooldowns that survive restarts, fast leaderboard queries (index on server + XP), role rewards failing when the bot\'s role sits below them, and XP farming by spam or alt accounts';
+  }
+  // "a telegram bot that tracks crypto prices" / "a discord bot for crypto price alerts": shared CoinGecko cache, /price, watchlists & alerts with cooldowns
+  const cryptoBot = keys[0] === 'bot' && !secondary && cryptoPriceBot(lower) && !xpBot;
+  if (cryptoBot) {
+    const isBtc = /\b(bitcoin|btc)\b/.test(lower) && !/\b(crypto(currenc\w*)?|ethereum|eth|solana|sol|altcoins?)\b/.test(lower);
+    const isEth = /\b(ethereum|eth)\b/.test(lower) && !/\b(crypto(currenc\w*)?|bitcoin|btc|solana|sol|altcoins?)\b/.test(lower);
+    const isAlert = /\b(alerts?|notif\w*|pings?)\b/.test(lower);
+    name = (isBtc ? 'Bitcoin' : isEth ? 'Ethereum' : 'Crypto') + (isAlert ? ' Price Alert Bot' : ' Price Bot');
+    stack.splice(1, 0, { tech: 'CoinGecko API (or CoinCap / Binance public API) with one shared 60s cache', why: 'Batch all watched coins into one /simple/price request per minute instead of calling the API per user or per command.' });
+    must.length = 0;
+    must.push(
+      '/price <symbol> command returning the cached live price, 24h % change and last-updated timestamp (resolving common ticker aliases like btc -> bitcoin and eth -> ethereum)',
+      'Per-user watchlist (/watch, /unwatch, /list) stored in SQLite keyed by chat/user id',
+      'Price target and % move alerts (/alert btc > 100000 or /alert eth 5% 1h) evaluated by one shared polling loop, with a per-alert cooldown so volatile moves do not spam the chat',
+      'Clear informational disclaimer ("delayed market data, not financial advice") and friendly error replies when a symbol is unknown or the upstream API is rate-limited'
+    );
+    boss = 'Rate limits and alert spam: batching every watched symbol into a single CoinGecko /simple/price call on a shared interval with exponential backoff, normalizing ticker aliases (btc, eth, sol), surviving bot restarts without losing active alerts, and enforcing per-alert cooldowns so a choppy coin never floods a chat';
   }
   // "a fantasy football trade analyzer": two sides of a trade, player values, a verdict
   const ffTradeA = /^(web|mobile|data)$/.test(keys[0]) && !secondary && ffTrade(lower);
@@ -3060,6 +3128,9 @@ function generate(idea) {
   if (finA) { ['Steam / game API integration', 'Achievement badges', 'Leaderboards', 'Model picker', 'Conversation memory'].forEach(l => loot.delete(l)); lootFront(['Bank sync with Plaid or SimpleFIN instead of CSV (access tokens kept on a small server, never in the app)', 'Recurring bills and subscriptions detected from repeated payees, with a "due this week" list']); }
   if (collA) { ['Polish pass and onboarding', 'Share / invite flow', 'Steam / game API integration', 'Achievement badges', 'Leaderboards', 'Model picker', 'Conversation memory'].forEach(l => loot.delete(l)); lootFront(/^(car|motorcycle)$/.test(collItem(lower)) ? ['VIN decode to prefill year / make / model (free NHTSA vPIC API)', 'An insurance and estate export: a PDF of every ' + collItem(lower) + ' with photos, VIN, title status, agreed and current value'] : collItem(lower) === 'wine' ? ['Scan the label with the camera to prefill producer and vintage (OCR or a vision model)', 'CellarTracker CSV import so an existing cellar moves over in one step'] : ['Scan a photo to prefill details (OCR or a vision model)', 'An insurance export: a PDF of every item with photos, serials and current value']); }
   if (xpBot) { ['Steam / game API integration', 'Model picker', 'Conversation memory', 'Achievement badges', 'Leaderboards'].forEach(l => loot.delete(l)); lootFront(['Rank card images (canvas) with avatar and a progress bar', 'Weekly / monthly leaderboards that reset, with a top-chatter shoutout']); }
+  if (cryptoBot) { ['Steam / game API integration', 'Model picker', 'Conversation memory', 'Achievement badges', 'Leaderboards'].forEach(l => loot.delete(l)); lootFront(['Portfolio summary command (/portfolio) showing total value and 24h P&L across held quantities', 'Sparkline price chart image (QuickChart or canvas) attached to /price replies']); }
+  if (bikeA) { ['Polish pass and onboarding', 'Share / invite flow', 'Steam / game API integration', 'Achievement badges', 'Leaderboards', 'Model picker', 'Conversation memory'].forEach(l => loot.delete(l)); lootFront(['Optional Strava OAuth sync to pull ride distance per bike automatically', 'Tire-pressure and chain-wear quick notes per bike (front/rear PSI by tire width)']); }
+  if (mileA) { ['Polish pass and onboarding', 'Share / invite flow', 'Steam / game API integration', 'Achievement badges', 'Leaderboards', 'Model picker', 'Conversation memory'].forEach(l => loot.delete(l)); lootFront(['Optional GPS start/stop trip recording on mobile with manual edit before saving', 'Companion expense fields for tolls and parking tied to a specific business trip']); }
   if (emuPlay) { ['Leaderboards', 'Achievement badges', 'Share / invite flow'].forEach(l => loot.delete(l)); lootFront(['A live window or GIF of the run, stitched from the saved screenshots', 'Benchmark goals (badges, levels cleared, steps taken) to compare models and prompts', 'Map overlay drawn from RAM coordinates showing where the agent walked']); }
   if (ffHelpA) { ['Model picker', 'Conversation memory', 'Steam / game API integration', 'Achievement badges', 'Leaderboards', 'Share / invite flow'].forEach(l => loot.delete(l)); lootFront([ffHelpA && /\b(waivers?|waiver wire|pick ?ups?|free agents?)\b/.test(lower) ? 'FAAB bid suggestions from your league\'s past waiver bids' : 'An optimal lineup button that fills every spot at once', 'An email or push alert when a starter is ruled out before lock']); }
   if (tgBook) { ['Leaderboards', 'Achievement badges', 'Discord share button', 'Steam / game API integration', 'Share / invite flow', 'Model picker', 'Conversation memory'].forEach(l => loot.delete(l)); lootFront(['Deposits with Telegram Payments (or a Stripe link) before confirming', 'A Telegram Mini App with a calendar view for picking the slot']); }
