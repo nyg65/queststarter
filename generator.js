@@ -347,6 +347,10 @@ function detectTypes(text) {
   if (transcriptSearchApp(t) || mealMacroApp(t)) { const m = /\b(mobile|ios|iphone|android|phone)\b/.test(t); keys.length = 0; keys.push(m ? 'mobile' : 'web'); }
   // "a bicycle maintenance tracker" / "a vehicle mileage log for taxes": personal tracker apps, not fetch/alert data pipelines
   if (bikeMaint(t) || mileageLogApp(t)) { const m = /\b(mobile|ios|iphone|android|phone)\b/.test(t); keys.length = 0; keys.push(m ? 'mobile' : 'web'); }
+  // "a golf score tracker app" / "a stock portfolio tracker": per-hole scorecards / holdings with cost basis and quotes, not fetch / snapshot / alert data pipelines
+  if (golfScoreApp(t) || stockPortApp(t)) { const m = /\b(mobile|ios|iphone|android|phone)\b/.test(t); keys.length = 0; keys.push(m ? 'mobile' : 'web'); }
+  // "a daily journal app with ai prompts": a private journal with one optional LLM reflection-prompt call, not an AI agent loop
+  if (aiJournalApp(t)) { const m = /\b(mobile|ios|iphone|android|phone)\b/.test(t); keys.length = 0; keys.push(m ? 'mobile' : 'web'); }
   // "a telegram bot that tracks crypto prices" / "a discord bot for crypto price alerts": one price-alert bot, not bot + data tool
   if (keys.includes('bot') && cryptoPriceBot(t)) { keys.length = 0; keys.push('bot'); }
   // "a npm package for date formatting" / "a typescript sdk for my billing api" / "a python package for parsing bank csvs" / "an open source rust crate for json schema validation"
@@ -491,6 +495,12 @@ function transcriptSearchApp(t) { return /\btranscripts?\b/.test(t) && /\b(podca
 function cryptoPriceBot(t) { return /\b(bots?|discord|telegram|slack|whatsapp)\b/.test(t) && /\b(crypto(currenc\w*)?|bitcoin|btc|ethereum|eth|solana|sol|altcoins?|dogecoin|doge|tokens?|coins?)\b/.test(t) && /\b(prices?|alerts?|track\w*|watch\w*|notif\w*|pings?|tickers?|moves?|drops?|spikes?|pumps?|thresholds?)\b/.test(t) && !/\b(trad(e|ing|er)|buy(ing)?|sell(ing)?|swap\w*|arbitrage|sniper|mev|copy[- ]?trad\w*|rebalanc\w*|auto[- ]?invest|dca|airdrop|nft|mint\w*|games?|sim|simulator|scrap\w*|agents?|extensions?|cli|wallet|portfolio app)\b/.test(t); }
 function bikeMaint(t) { return /\b(bicycles?|bikes?|ebikes?|e-bikes?|road bikes?|mountain bikes?|mtb|gravel bikes?|cycling)\b/.test(t) && /\b(maintenance|service|servicing|repairs?|wear|chain|tires?|brakes?|tune[- ]?ups?|components?|parts?)\b/.test(t) && /\b(track\w*|log\w*|history|records?|reminders?|remind|app|manager|planner|schedule)\b/.test(t) && !/\b(motorbikes?|motorcycles?|bike shares?|rentals?|shops?|business|customers?|clients?|bots?|discord|telegram|slack|extensions?|plugins?|mcp|cli|agents?|games?|sim|simulator|marketplace|scrap\w*|prices?)\b/.test(t); }
 function mileageLogApp(t) { return /\b(mileage|miles|odometer|trips?)\b/.test(t) && /\b(tax(es|able)?|irs|deductions?|business|reimburse\w*|write[- ]?offs?|mileage log)\b/.test(t) && /\b(log\w*|track\w*|app|web ?app|tool|records?|report\w*|export)\b/.test(t) && !/\b(bots?|discord|telegram|slack|extensions?|plugins?|mcp|cli|agents?|games?|fleet|dispatch|delivery|uber|saas|b2b|clients?|scrap\w*)\b/.test(t); }
+// "a golf score tracker app" / "a golf handicap tracker": a round scorecard you fill in hole by hole
+function golfScoreApp(t) { return /\bgolf\b/.test(t) && /\b(scores?|scorecards?|score ?cards?|handicaps?|rounds?|stats?|track\w*|log\w*)\b/.test(t) && !/\b(mini[- ]?golf|disc golf|frisbee|topgolf|games?|sim|simulator|clones?|courses? (finder|reviews?|booking)|tee times?|book\w*|lessons?|coaches?|coaching|swing|bots?|discord|telegram|slack|extensions?|plugins?|mcp|cli|agents?|bets?|betting)\b/.test(t); }
+// "a stock portfolio tracker": holdings, lots and cost basis with cached quotes, never a trading / execution bot
+function stockPortApp(t) { return /\b(stocks?|equit(y|ies)|etfs?|shares|investments?|brokerage)\b/.test(t) && /\bportfolios?\b/.test(t) && /\b(track\w*|tracker|app|holdings?|dashboard|manager|log|monitor\w*|view)\b/.test(t) && !/\b(trad(e|es|ing|er)|bots?|discord|telegram|slack|extensions?|plugins?|mcp|cli|agents?|games?|sim|simulator|arbitrage|auto[- ]?invest\w*|automated|execution|execut\w*|buy(ing)?|sell(ing)?|paper trad\w*|crypto|bitcoin|portfolio (site|website|page)|developer portfolio)\b/.test(t); }
+// "a daily journal app with ai prompts": journaling with an optional one-shot AI reflection prompt
+function aiJournalApp(t) { return /\b(journals?|journaling|diary|diaries)\b/.test(t) && /\b(ai|llm|gpt|claude|gemini)\b/.test(t) && /\bprompts?\b/.test(t) && !/\b(agents?|agentic|autonomous\w*|chatbots?|chat|bots?|discord|telegram|slack|extensions?|plugins?|mcp|cli|therap(y|ist)|coach\w*|games?)\b/.test(t); }
 function mealMacroApp(t) { return (/\bmacros?\b/.test(t) && /\b(track\w*|plan\w*|meal prep\w*|log\w*|count\w*|calc\w*|app|web ?app|tool|cutting|bulking|diet|nutrition|protein|calories?)\b/.test(t) || /\bmeal prep\w*\b/.test(t) && /\b(plan\w*|track\w*|macros?|calories?|protein|nutrition|weekly|schedule|app|web ?app|tool|grocery)\b/.test(t)) && !/\b(ai|llm|gpt|claude|openai|suggest recipes?|bots?|discord|telegram|slack|twitch|whatsapp|extensions?|plugins?|mcp|cli|agents?|chatbots?|games?|marketplace|delivery|catering|restaurants?|clients?|coaches?|business|saas|b2b)\b/.test(t); }
 // "an ai agent that researches stocks for me" -> "Stock Research Agent" (was just "AI Agent")
 function agentName(t) {
@@ -2855,6 +2865,71 @@ function generate(idea) {
     );
     boss = 'Audit-ready accuracy: keeping odometer readings continuous across trips, applying multi-year IRS standard mileage rates without mutating past years, separating deductible business trips from non-deductible commutes, and exporting a clean full-year log for tax time';
   }
+  // Backlog 221: "a golf score tracker app" / "a golf handicap tracker": per-hole scorecard, par / putts / FIR / GIR, handicap index and round stats
+  const priorA = collA || finA || carA || bmA || notesA || tsSearchA || macroA || bikeA || mileA;
+  const golfA = /^(web|mobile)$/.test(keys[0]) && !secondary && golfScoreApp(lower) && !priorA;
+  if (golfA) {
+    const gPhone = keys[0] === 'mobile';
+    name = /\bhandicaps?\b/.test(lower) && !/\bscores?\b/.test(lower) ? 'Golf Handicap Tracker' : /\bscorecards?\b|\bscore ?cards?\b/.test(lower) && !/\btrack/.test(lower) ? 'Golf Scorecard' : 'Golf Score Tracker';
+    noDb();
+    { const li = stack.findIndex(x => /^localStorage/.test(x.tech)); if (li >= 0) stack.splice(li, 1); }
+    stack.push(
+      { tech: gPhone ? 'expo-sqlite (on-device database)' : 'IndexedDB via Dexie.js', why: 'Rounds, courses and hole-by-hole scores stay on your device and work on the course with no signal, no account or server.' },
+      { tech: 'Saved courses with tees (par, stroke index / handicap per hole, yardage)', why: 'Set up a course once, then start a round in two taps and score against par and your handicap.' },
+      { tech: 'World Handicap System math (score differential, handicap index from the best 8 of the last 20)', why: 'A handicap you can compare with the one your club posts, computed locally from your own rounds.' }
+    );
+    must.length = 0;
+    must.push(
+      'Start a round: pick a saved course and tee (18 or 9 holes), date and playing partners, then a per-hole scorecard that works one-handed on the course',
+      'Per hole: strokes plus optional putts, fairway hit (FIR), green in regulation (GIR) and penalties, with running score vs par (birdie / par / bogey colors) and front 9 / back 9 / total',
+      'Round history with stats: scoring average, average putts, FIR % and GIR %, best / worst holes, and a handicap index from your score differentials (course rating and slope per tee)',
+      'On-device storage with JSON / CSV export and import so your rounds are never locked in'
+    );
+    boss = 'Scorecard and handicap math that golfers trust: 9-hole rounds and unfinished rounds, net vs gross scores with the stroke index per hole, course rating / slope per tee, the World Handicap System rules (adjusted gross score caps, best 8 of the last 20 differentials), and keeping a round safe if the phone locks or the tab closes mid-round';
+  }
+  // Backlog 221: "a stock portfolio tracker": holdings with lots / cost basis / dividends, cached quotes, P&L and allocation (no trading)
+  const stockA = /^(web|mobile)$/.test(keys[0]) && !secondary && stockPortApp(lower) && !priorA && !golfA;
+  if (stockA) {
+    const sPhone = keys[0] === 'mobile';
+    name = /\betfs?\b/.test(lower) && !/\bstocks?\b/.test(lower) ? 'ETF Portfolio Tracker' : 'Stock Portfolio Tracker';
+    stack.length = 0;
+    stack.push(
+      { tech: sPhone ? 'Expo (React Native) + TypeScript' : 'Next.js (App Router) + TypeScript', why: sPhone ? 'One codebase for iPhone and Android; quotes are fetched through your own small API route or serverless function.' : 'Most-documented stack for AI coding tools, with API routes that keep the quote API key on the server.' },
+      { tech: sPhone ? 'expo-sqlite (on-device database)' : 'IndexedDB via Dexie.js', why: 'Holdings, lots, dividends and transactions stay on your device; no broker login or account required.' },
+      { tech: 'A stock quote API (Finnhub, Twelve Data or Alpha Vantage free tier) behind a server route with a 1-15 minute cache', why: 'Free tiers have tight rate limits, so batch quotes for all held tickers and cache them instead of calling per holding or per render.' },
+      { tech: 'Brokerage CSV import (Papa Parse) + allocation chart (Recharts)', why: 'Import the positions or transactions file your broker already exports, and show allocation by holding, sector and asset type.' },
+      { tech: sPhone ? 'EAS Build (or Expo Go while testing)' : 'Vercel', why: 'Free deploy; keep the quote API key in an env var on the server, never in the browser.' }
+    );
+    must.length = 0;
+    must.push(
+      'Holdings with lots: add a buy with ticker, shares, price, date and fees (multiple lots per ticker), plus sells and dividends / splits, with cost basis per lot (FIFO or average cost)',
+      'Live quotes for held tickers from the quote API through your server route, cached for a few minutes, with the last-updated time shown and a clear fallback to the last cached price when the API is rate-limited',
+      'P&L per holding and for the whole portfolio: market value, unrealized and realized gain / loss ($ and %), day change, and dividends received',
+      'Allocation breakdown by holding, sector and asset type (stocks / ETFs / cash) with a chart, plus brokerage CSV import and JSON / CSV export'
+    );
+    boss = 'Portfolio math and quote limits: multiple lots per ticker with FIFO vs average cost, sells that reduce the right lots, stock splits and dividends adjusting shares and cost basis, free quote APIs with strict rate limits (batch and cache, never call per render), stale or missing prices after market close, and money stored as integer cents so totals never drift';
+  }
+  // Backlog 221: "a daily journal app with ai prompts": a private journal with streak / search and one optional LLM reflection-prompt call
+  const jrnlA = /^(web|mobile)$/.test(keys[0]) && !secondary && aiJournalApp(lower) && !priorA && !golfA && !stockA;
+  if (jrnlA) {
+    const jPhone = keys[0] === 'mobile';
+    name = /\bdaily\b/.test(lower) ? 'Daily Journal with AI Prompts' : 'Journal with AI Prompts';
+    stack.length = 0;
+    stack.push(
+      { tech: jPhone ? 'Expo (React Native) + TypeScript' : 'Next.js (App Router) + TypeScript', why: 'A calm writing UI plus one API route for the optional AI prompt; no agent framework needed.' },
+      { tech: jPhone ? 'expo-sqlite (on-device database)' : 'IndexedDB via Dexie.js', why: 'Journal entries are private and stay on your device; nothing is uploaded unless you ask for an AI prompt.' },
+      { tech: 'One server-side LLM call (OpenAI / Anthropic / xAI API behind one wrapper) with a versioned reflection-prompt template', why: 'Generates one or a few reflection prompts on request; a single call, no tools, no loop.' },
+      { tech: jPhone ? 'EAS Build (or Expo Go while testing)' : 'Vercel', why: 'Free deploy; keep the model API key in an env var on the server, never in the browser.' }
+    );
+    must.length = 0;
+    must.push(
+      'Write, edit and delete a dated journal entry (title optional, mood tag optional), saved privately on the device',
+      'A calendar or list view of past entries with full-text search and a daily writing streak (current and longest)',
+      'An optional "Give me a prompt" button that makes one server-side LLM call for a reflection prompt (based on your mood or recent entries only if you opt in), which you can insert into the entry or skip',
+      'Privacy by default: entries stay local with JSON / Markdown export and import, and a per-user rate limit and max-tokens cap on the AI prompt route'
+    );
+    boss = 'Private writing that feels safe and consistent: entries never leave the device unless the user asks for a prompt, streaks that stay right across midnight and time zones, fast search over months of entries, and AI prompts that are gentle, varied and never repeat, with the model key kept server-side and the prompt call rate-limited';
+  }
   // "a leaderboard for my discord server": XP per message with a cooldown, levels, /rank and /leaderboard
   const xpBot = keys[0] === 'bot' && !secondary && /\bdiscord\b/.test(lower) && /\b(leaderboards?|xp|level(l)?ing( system)?|levels? ups?|rank cards?)\b/.test(lower) && !/\b(games?|gaming stats|chess|valorant|fortnite|apex|league of legends|steam|minecraft|trivia|quiz|wordle|fantasy|music|twitch|telegram|slack|whatsapp|github|leetcode|fitness|workouts?|steps|strava|reading|books?|points? for (bugs?|issues?))\b/.test(lower);
   if (xpBot) {
@@ -3018,6 +3093,10 @@ function generate(idea) {
       'Prices refreshed on a schedule with the last-updated time shown, and an affiliate disclosure on every page with links');
     boss = 'Price data you do not own: retailer APIs and affiliate feeds each have their own access rules, approval and rate limits (scraping breaks most terms), the same product listed under different names and model numbers across stores (matching by model / UPC / EAN), bundles, refurbished and out-of-stock offers that look cheapest, prices that change faster than your refresh, and affiliate program rules on showing prices and disclosures';
   }
+  // Backlog 221 naming nits: "Language Learning Flashcard" -> "Language Learning Flashcards", "Fantasy Baseball Draft" -> "Fantasy Baseball Draft Helper", "Local Farmers Market" -> "Local Farmers Market Directory"
+  if (/\bFlashcard$/.test(name) && /\bflash ?cards?\b/.test(lower)) name += 's';
+  if (/\bFantasy (Baseball|Football|Basketball|Hockey|Soccer) Draft$/.test(name) && /\bdraft\b/.test(lower)) name += ' Helper';
+  if (/\bMarkets?$/.test(name) && /\bdirectory\b/.test(lower) && /\bmarkets?\b/.test(lower)) name += ' Directory';
   // names: "D&D Character Generator" (not "Characters"), "Game Dev Portfolio", "Indie Game Landing Page", "Memory Match Game"
   { const lib = lower.match(/\b([a-z]+) (librar(?:y|ies)|vault)\b/); if (lib && !/^(the|a|an|my|our|your|game|games|steam|music|photo|book|books|component|ui)$/.test(lib[1]) && new RegExp('\\b' + lib[1].replace(/s$/, '') + 's?$', 'i').test(name)) name += lib[2] === 'vault' ? ' Vault' : ' Library'; }
   name = name.replace(/\bChess Com\b/g, 'Chess.com').replace(/\bChesscom\b/g, 'Chess.com');
@@ -3131,6 +3210,9 @@ function generate(idea) {
   if (cryptoBot) { ['Steam / game API integration', 'Model picker', 'Conversation memory', 'Achievement badges', 'Leaderboards'].forEach(l => loot.delete(l)); lootFront(['Portfolio summary command (/portfolio) showing total value and 24h P&L across held quantities', 'Sparkline price chart image (QuickChart or canvas) attached to /price replies']); }
   if (bikeA) { ['Polish pass and onboarding', 'Share / invite flow', 'Steam / game API integration', 'Achievement badges', 'Leaderboards', 'Model picker', 'Conversation memory'].forEach(l => loot.delete(l)); lootFront(['Optional Strava OAuth sync to pull ride distance per bike automatically', 'Tire-pressure and chain-wear quick notes per bike (front/rear PSI by tire width)']); }
   if (mileA) { ['Polish pass and onboarding', 'Share / invite flow', 'Steam / game API integration', 'Achievement badges', 'Leaderboards', 'Model picker', 'Conversation memory'].forEach(l => loot.delete(l)); lootFront(['Optional GPS start/stop trip recording on mobile with manual edit before saving', 'Companion expense fields for tolls and parking tied to a specific business trip']); }
+  if (golfA) { ['Polish pass and onboarding', 'Share / invite flow', 'Steam / game API integration', 'Achievement badges', 'Leaderboards', 'Model picker', 'Conversation memory'].forEach(l => loot.delete(l)); lootFront(['Share a finished round as a scorecard image', 'Strokes gained-style breakdown by par 3 / 4 / 5 holes']); }
+  if (stockA) { ['Share / invite flow', 'Steam / game API integration', 'Achievement badges', 'Leaderboards', 'Model picker', 'Conversation memory'].forEach(l => loot.delete(l)); lootFront(['Portfolio value over time chart from daily closing snapshots', 'Optional price-target notes per holding (no alerts or trading)']); }
+  if (jrnlA) { ['Model picker', 'Share / invite flow', 'Steam / game API integration', 'Achievement badges', 'Leaderboards', 'Conversation memory'].forEach(l => loot.delete(l)); lootFront(['A "On this day" look back at entries from past months or years', 'Optional PIN / biometric lock on mobile']); }
   if (emuPlay) { ['Leaderboards', 'Achievement badges', 'Share / invite flow'].forEach(l => loot.delete(l)); lootFront(['A live window or GIF of the run, stitched from the saved screenshots', 'Benchmark goals (badges, levels cleared, steps taken) to compare models and prompts', 'Map overlay drawn from RAM coordinates showing where the agent walked']); }
   if (ffHelpA) { ['Model picker', 'Conversation memory', 'Steam / game API integration', 'Achievement badges', 'Leaderboards', 'Share / invite flow'].forEach(l => loot.delete(l)); lootFront([ffHelpA && /\b(waivers?|waiver wire|pick ?ups?|free agents?)\b/.test(lower) ? 'FAAB bid suggestions from your league\'s past waiver bids' : 'An optimal lineup button that fills every spot at once', 'An email or push alert when a starter is ruled out before lock']); }
   if (tgBook) { ['Leaderboards', 'Achievement badges', 'Discord share button', 'Steam / game API integration', 'Share / invite flow', 'Model picker', 'Conversation memory'].forEach(l => loot.delete(l)); lootFront(['Deposits with Telegram Payments (or a Stripe link) before confirming', 'A Telegram Mini App with a calendar view for picking the slot']); }
@@ -3154,7 +3236,7 @@ function generate(idea) {
     pitch: `${cap(fixCase(idea.replace(/[.!?]+$/, '').replace(/^(please\s+)?((build|make|create|code)( me)?|i (want|need|would like) to (build|make|create)|i want|i need|help me (build|make))\s+/i, '')))} — shipped as ${article(primary.label)} ${lbl(primary.label)}${secondary ? ' with ' + article(secondary.label) + ' ' + lbl(secondary.label) + ' component' : ''}, scoped to one core loop that a real user can finish in under a minute.`,
     types: keys.map((k, i) => i === 0 ? primary.label : TYPES[k].label),
     mustHave: must,
-    outOfScope: [crowdVote ? 'Payments, paid listings and sponsored spots (sign-in is only there to stop double votes)' : 'User accounts / payments (unless the idea is about them)', ...(learner ? ['LLMs and API keys: the AI is a small neural network the game trains itself'] : []), 'Admin dashboards', 'Mobile-perfect design', 'Anything not needed for the core loop'],
+    outOfScope: [stockA ? 'Trading, order placement and automated execution (this is a tracker, not a broker)' : crowdVote ? 'Payments, paid listings and sponsored spots (sign-in is only there to stop double votes)' : 'User accounts / payments (unless the idea is about them)', ...(learner ? ['LLMs and API keys: the AI is a small neural network the game trains itself'] : []), 'Admin dashboards', 'Mobile-perfect design', 'Anything not needed for the core loop'],
     boss: boss,
     loot: [...loot].slice(0, 6),
     success: [`A stranger can use it from a link or command with no explanation`, `The core loop works end to end 10 times in a row`, `You've shown it to 3 people and gotten feedback`],
@@ -3171,7 +3253,7 @@ function generate(idea) {
   const waBot = keys[0] === 'bot' && /WhatsApp Cloud API/.test(stack.map(x => x.tech).join(' | '));
   const browserExt = keys[0] === 'extension' && !engTool && !vscode && !raycast && !figma;
   const mcpSrv = keys[0] === 'mcp';
-  const aiWeb = keys[0] === 'aiapp' && !secondary;
+  const aiWeb = (keys[0] === 'aiapp' && !secondary) || jrnlA;
   const libCheck = libLang === 'python'
     ? 'a pre-publish check for the 5 things that most often break when a Python package ships to PyPI, with how to test and fix each: missing py.typed or broken package discovery in pyproject.toml, undeclared runtime dependencies that only worked in your local venv, Python version compatibility (test in a fresh venv), README quickstart snippet that fails when copy-pasted, and missing wheel/sdist contents or version bump. Skip any that don\'t apply.'
     : libLang === 'rust'

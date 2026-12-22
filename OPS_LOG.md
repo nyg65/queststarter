@@ -1337,3 +1337,23 @@
 
 ### Backlog
 - Still open: 217, 218 rest, 220 rest (Hot Wheels collection, dealership inventory), 221, 222 rest (couples budget app shared accounts/split, "Natural Language Input Todo" naming).
+- Committed d793e59 and pushed; Render deployed cleanly (live llms.txt has the crypto price bot, bicycle maintenance tracker and vehicle mileage tax log examples and new FAQ, live page FAQPage JSON-LD 69 Qs and GoatCounter, 136 live sitemap URLs (134 /q/, 0 duplicates), all 3 new /q/ pages 200; /, /health, /sitemap.xml, /llms.txt, /robots.txt, /og.png 200; /q/zzz 404). FEEDBACK.md left uncommitted for its own run; newsletter/ stays ignored.
+
+## 2026-12-21 (weekly newsletter + monetization run, ~10:20 AM CT)
+- Drafted Issue 10 (`newsletter/2026-12-21-issue-10.md`, NOT sent) featuring 5 verified live quests (podcast transcript search, local-first bookmark manager, Godot yokai ramen game, Telegram crypto price bot, Python bank CSV parser), build tip on stopping the agent apology loop with Scope / Leave alone / Stop and ask if guardrails, and verified Dec 14-21 AI/agents/gaming news.
+- Updated monetization & sponsor review (`newsletter/2026-12-21-monetization-sponsors.md`): still pre-traffic (GoatCounter counter 403, 0 Buttondown sends, 0 X mentions); no sponsor outreach sent.
+- Prepared weekly progress report for John covering 7 daily deploys (+14 example quests -> 134 /q/, +7 FAQs -> 69), Render cold-start timeouts & brief sleeping-service /robots.txt Disallow, X themes, and 6 open decisions.
+
+## 2026-12-22 (daily run, ~8:27-8:36 AM CT)
+- Health: Render (https://queststarter.onrender.com) /health 200 on first probe; /, /sitemap.xml, /llms.txt, /robots.txt, /og.png 200; /q/zzz and unknown path 404; bad JSON on /api/generate 400; FAQPage JSON-LD parses (69 Qs); GoatCounter present; 136 sitemap URLs (134 /q/). New code verified on :4207 (started and stopped): /, /health, /robots.txt, /sitemap.xml, /llms.txt, /og.png 200; /q/zzz and /does-not-exist-check 404; bad JSON on /api/generate 400; all 139 sitemap URLs 200 (137 /q/, 0 duplicates, 0 fails); FAQPage JSON-LD parses (70 Qs); GoatCounter present; node --check passes on generator.js and server.js.
+- Output test: 1,430 ideas (OPS_LOG quotes + sitemap examples + fresh list) diffed against HEAD generator.js — 0 errors, 0 "undefined", every plan 6 levels (8 prompts, 9 for games; "an mcp server for godot docs" unchanged at 8 prompts); 18 changed, all intended (4 golf ideas, 3 stock/ETF portfolio ideas, 3 AI journal ideas, 4 flashcard names, 3 fantasy draft names, 1 farmers market directory name). Trading bots, crypto portfolio trackers, mini/disc golf, plain journal apps, bots, extensions, CLIs and games unchanged.
+- Fixed in generator.js (closes Backlog 221 in full):
+  - Golf score trackers: "a golf score tracker app" now plans as "Golf Score Tracker" (Web App / Mobile App on a phone) on IndexedDB via Dexie.js (expo-sqlite on mobile) with per-hole scorecard (strokes, putts, FIR, GIR), saved courses/tees, round stats and handicap index instead of a fetch/snapshot/alert Data / API Tool.
+  - Stock portfolio trackers: "a stock portfolio tracker" now plans as "Stock Portfolio Tracker" (Web App) with holdings by lot (cost basis, sells, dividends, splits), server-cached stock quote API, P&L and allocation breakdowns, and brokerage CSV import (trading/automated execution explicitly out of scope).
+  - Daily journal with AI prompts: "a daily journal app with ai prompts" now plans as "Daily Journal with AI Prompts" (Web App) with private local entries, daily streak and search, plus one optional server-side LLM reflection prompt call instead of an AI Agent loop.
+  - Naming nits: "Language Learning Flashcard" -> "... Flashcards", "Fantasy Baseball Draft" -> "... Draft Helper", "Local Farmers Market" -> "Local Farmers Market Directory".
+- SEO: added "A golf score tracker app", "A stock portfolio tracker", and "A daily journal app with AI prompts" to sitemap.xml (139 URLs, 137 /q/) and llms.txt; llms.txt "What kinds of ideas work?" now names golf score trackers, stock portfolio trackers, and daily journals with AI prompts.
+- LLM discoverability: added FAQ "Can it plan a golf score tracker, a stock portfolio tracker, or a daily journal app with AI prompts?" to public/index.html, FAQPage JSON-LD (70 Qs, valid JSON) and llms.txt.
+
+### Backlog
+- Still open: 217, 218 rest, 220 rest (Hot Wheels collection, dealership inventory), 222 rest (couples budget app shared accounts/split, "Natural Language Input Todo" naming).
