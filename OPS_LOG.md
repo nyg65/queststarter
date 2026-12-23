@@ -1357,3 +1357,18 @@
 
 ### Backlog
 - Still open: 217, 218 rest, 220 rest (Hot Wheels collection, dealership inventory), 222 rest (couples budget app shared accounts/split, "Natural Language Input Todo" naming).
+
+## 2026-12-23 (daily run, ~8:28-8:36 AM CT)
+- Health: Render (https://queststarter.onrender.com) /health 200 (~12.2s cold start, already escalated); /, /sitemap.xml, /llms.txt, /robots.txt, /og.png 200 (<0.1s); /q/zzz and unknown path 404; bad JSON on /api/generate 400; FAQPage JSON-LD parses (70 Qs); GoatCounter present; 139 sitemap URLs (137 /q/), all 200, 0 duplicates. New code verified on :4208 (started and stopped): all 143 sitemap URLs 200 (141 /q/, 0 duplicates); FAQPage JSON-LD parses (71 Qs); GoatCounter present; API verified; node --check passes on generator.js and server.js.
+- Output test: 1,898 ideas diffed against baseline generator.js — 0 errors, 0 "undefined", every plan 6 levels; 20 changed, all intended (Hot Wheels / die-cast collection trackers, car dealership inventory trackers, couples budget apps, natural language todo naming); all unrelated ideas byte-identical.
+- Fixed in generator.js (closes Backlog 220 and 222 in full):
+  - Hot Wheels / die-cast collection tracker: "a hot wheels collection tracker" now plans as "Hot Wheels Collection Tracker" (Web App / Mobile App on a phone; Matchbox and other die-cast collections too) on IndexedDB via Dexie.js (expo-sqlite on mobile) with casting, series, year, collector number, card condition (or loose), photos, duplicates, wishlist, and a hand-updated value, instead of a fetch / snapshot / alert Data / API Tool.
+  - Car dealership inventory tracker: "a car dealership inventory tracker" now plans as "Car Dealership Inventory Tracker" (Next.js, or Expo on mobile) on Postgres + Prisma with VIN intake and NHTSA vPIC decode, a status per vehicle with status history, pricing with cost / margin / price history, and days on lot in aging buckets (0-30, 31-60, 61-90, 90+).
+  - Couples budget app: "a budget app for couples" now plans as "Couples Budget App" on Supabase with a shared household and invite link, shared and personal accounts, who paid, split rules, a who-owes-whom balance and a Settle up button; out of scope: "Payments / money movement between partners".
+  - Naming: "a todo app with natural language input" -> "Natural Language Todo" (was "Natural Language Input Todo").
+- SEO: added "A hot wheels collection tracker", "A car dealership inventory tracker", "A budget app for couples", and "A todo app with natural language input" to sitemap.xml (143 URLs, 141 /q/) and llms.txt; updated llms.txt "What kinds of ideas work?".
+- LLM discoverability: added FAQ "Can it plan a Hot Wheels collection tracker, a car dealership inventory tracker, or a couples budget app?" to public/index.html, FAQPage JSON-LD (71 Qs, valid JSON) and llms.txt.
+
+### Backlog
+- Closed in full: 220 (Hot Wheels collection, dealership inventory) and 222 (couples budget app shared accounts/split, "Natural Language Input Todo" naming).
+- Still open: 217, 218 rest.

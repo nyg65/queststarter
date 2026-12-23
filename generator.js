@@ -351,6 +351,8 @@ function detectTypes(text) {
   if (golfScoreApp(t) || stockPortApp(t)) { const m = /\b(mobile|ios|iphone|android|phone)\b/.test(t); keys.length = 0; keys.push(m ? 'mobile' : 'web'); }
   // "a daily journal app with ai prompts": a private journal with one optional LLM reflection-prompt call, not an AI agent loop
   if (aiJournalApp(t)) { const m = /\b(mobile|ios|iphone|android|phone)\b/.test(t); keys.length = 0; keys.push(m ? 'mobile' : 'web'); }
+  // Backlog 220 rest / 222 rest: die-cast collections, dealership stock and couples budgets are apps you fill in, not fetch / snapshot / alert data pipelines
+  if (diecastColl(t) || dealerInv(t) || coupleBudget(t)) { const m = /\b(mobile|ios|iphone|android|phone)\b/.test(t); keys.length = 0; keys.push(m ? 'mobile' : 'web'); }
   // "a telegram bot that tracks crypto prices" / "a discord bot for crypto price alerts": one price-alert bot, not bot + data tool
   if (keys.includes('bot') && cryptoPriceBot(t)) { keys.length = 0; keys.push('bot'); }
   // "a npm package for date formatting" / "a typescript sdk for my billing api" / "a python package for parsing bank csvs" / "an open source rust crate for json schema validation"
@@ -501,6 +503,12 @@ function golfScoreApp(t) { return /\bgolf\b/.test(t) && /\b(scores?|scorecards?|
 function stockPortApp(t) { return /\b(stocks?|equit(y|ies)|etfs?|shares|investments?|brokerage)\b/.test(t) && /\bportfolios?\b/.test(t) && /\b(track\w*|tracker|app|holdings?|dashboard|manager|log|monitor\w*|view)\b/.test(t) && !/\b(trad(e|es|ing|er)|bots?|discord|telegram|slack|extensions?|plugins?|mcp|cli|agents?|games?|sim|simulator|arbitrage|auto[- ]?invest\w*|automated|execution|execut\w*|buy(ing)?|sell(ing)?|paper trad\w*|crypto|bitcoin|portfolio (site|website|page)|developer portfolio)\b/.test(t); }
 // "a daily journal app with ai prompts": journaling with an optional one-shot AI reflection prompt
 function aiJournalApp(t) { return /\b(journals?|journaling|diary|diaries)\b/.test(t) && /\b(ai|llm|gpt|claude|gemini)\b/.test(t) && /\bprompts?\b/.test(t) && !/\b(agents?|agentic|autonomous\w*|chatbots?|chat|bots?|discord|telegram|slack|extensions?|plugins?|mcp|cli|therap(y|ist)|coach\w*|games?)\b/.test(t); }
+// Backlog 220 rest: "a hot wheels collection tracker" / "a matchbox collection tracker": a die-cast catalog you fill in (casting, series, year, card condition), not a fetch / alert data tool and not the real-car garage plan
+function diecastColl(t) { return /\b(hot ?wheels|matchbox|die[- ]?cast( cars?)?|tomica)\b/.test(t) && /\b(collections?|inventor(y|ies)|track\w*|catalog(ue)?s?|shelf|shelves|library)\b/.test(t) && !/\b(prices?|values?|deals?|alerts?|scrap\w*|bots?|discord|telegram|slack|extensions?|plugins?|mcp|cli|agents?|games?|racing|race|marketplace|sell\w*|store|shop|directory)\b/.test(t); }
+// Backlog 220 rest: "a car dealership inventory tracker" / "a car inventory app for my dealership": dealer stock (VIN intake, status, pricing, days on lot), not a fetch / alert data tool
+function dealerInv(t) { return /\b(dealerships?|dealers?|car lots?|auto lots?)\b/.test(t) && /\b(inventor(y|ies)|stock)\b/.test(t) && !/\b(bots?|discord|telegram|slack|extensions?|plugins?|mcp|cli|agents?|scrap\w*|alerts?|games?|marketplace|directory|parts|service department|crm|leads?|hot ?wheels|matchbox|die[- ]?cast|models?|toys?)\b/.test(t); }
+// Backlog 222 rest: "a budget app for couples": a shared household budget with who paid and who owes whom
+function coupleBudget(t) { return /\b(couples?|partners?|spouses?)\b/.test(t) && /\b(budgets?|budgeting|expenses?|spending|finances?|money)\b/.test(t) && /\b(apps?|trackers?|tracking|planners?|managers?|tools?|dashboards?|logs?)\b/.test(t) && !/\b(bots?|discord|telegram|slack|extensions?|plugins?|mcp|cli|agents?|games?|splitwise|roommates?|therap\w*|quiz|ai|llm|gpt|business partners?)\b/.test(t); }
 function mealMacroApp(t) { return (/\bmacros?\b/.test(t) && /\b(track\w*|plan\w*|meal prep\w*|log\w*|count\w*|calc\w*|app|web ?app|tool|cutting|bulking|diet|nutrition|protein|calories?)\b/.test(t) || /\bmeal prep\w*\b/.test(t) && /\b(plan\w*|track\w*|macros?|calories?|protein|nutrition|weekly|schedule|app|web ?app|tool|grocery)\b/.test(t)) && !/\b(ai|llm|gpt|claude|openai|suggest recipes?|bots?|discord|telegram|slack|twitch|whatsapp|extensions?|plugins?|mcp|cli|agents?|chatbots?|games?|marketplace|delivery|catering|restaurants?|clients?|coaches?|business|saas|b2b)\b/.test(t); }
 // "an ai agent that researches stocks for me" -> "Stock Research Agent" (was just "AI Agent")
 function agentName(t) {
@@ -2930,6 +2938,69 @@ function generate(idea) {
     );
     boss = 'Private writing that feels safe and consistent: entries never leave the device unless the user asks for a prompt, streaks that stay right across midnight and time zones, fast search over months of entries, and AI prompts that are gentle, varied and never repeat, with the model key kept server-side and the prompt call rate-limited';
   }
+  // Backlog 220 rest: "a hot wheels collection tracker": die-cast collection catalog (casting, series, year, card condition), on the device
+  const dieA = /^(web|mobile)$/.test(keys[0]) && !secondary && diecastColl(lower) && !priorA && !golfA && !stockA && !jrnlA;
+  if (dieA) {
+    const dPhone = keys[0] === 'mobile';
+    name = /\bmatchbox\b/.test(lower) && !/hot ?wheels/.test(lower) ? 'Matchbox Collection Tracker' : /hot ?wheels/.test(lower) ? 'Hot Wheels Collection Tracker' : 'Die-Cast Collection Tracker';
+    noDb();
+    { const li = stack.findIndex(x => /^localStorage/.test(x.tech)); if (li >= 0) stack.splice(li, 1); }
+    stack.push(
+      { tech: dPhone ? 'expo-sqlite (on-device database)' : 'IndexedDB via Dexie.js', why: 'Cars, photos and your wishlist stay on your device with no accounts or server; add sync later only if you need two devices.' },
+      { tech: dPhone ? 'expo-image-picker + expo-image-manipulator' : 'Browser image resize (canvas) before saving', why: 'Card and loose-car photos from the camera, shrunk to about 1600px with a thumbnail so a big collection stays fast.' },
+      { tech: dPhone ? 'expo-camera barcode scanning' : 'BarcodeDetector API (with a ZXing fallback)', why: 'Scan the UPC on the card to fill in or find the casting instead of typing it.' }
+    );
+    must.length = 0;
+    must.push(
+      'Add a car in under 30 seconds: casting name, series (Mainline, Treasure Hunt, Super Treasure Hunt, Premium...), year / release, collector number, color, wheels, and card condition (mint, creased, soft corner) or loose',
+      'Photos per car (card front / back or loose), resized and stored on the device, shown in a grid with search and filters (series, year, condition, carded / loose)',
+      'Quantity and duplicates per casting, a wishlist of cars you are hunting, and a "have it / need it" check while you are at the store',
+      'Estimated value per car that you update by hand (with the date set), the collection total, and CSV export / import so the collection is never locked in'
+    );
+    boss = 'A data model collectors will not redo: one casting with many variants (color, wheels, card art), duplicates as a quantity, carded vs loose condition, treasure hunt variants that look alike, and backups you have actually restored from (export / import)';
+  }
+  // Backlog 220 rest: "a car dealership inventory tracker": dealer stock with VIN intake, status, pricing and days on lot
+  const dealerA = /^(web|mobile)$/.test(keys[0]) && !secondary && dealerInv(lower) && !priorA && !golfA && !stockA && !jrnlA && !dieA;
+  if (dealerA) {
+    const dlPhone = keys[0] === 'mobile';
+    name = /\bused\b/.test(lower) && !/\bnew\b/.test(lower) ? 'Used Car Dealership Inventory Tracker' : 'Car Dealership Inventory Tracker';
+    stack.length = 0;
+    stack.push(
+      { tech: dlPhone ? 'Expo (React Native) + TypeScript' : 'Next.js (App Router) + TypeScript', why: dlPhone ? 'A phone app for VIN scanning and photos on the lot, plus the lot list.' : 'One app for the lot list, vehicle pages and a simple staff login.' },
+      { tech: dlPhone ? 'Expo Router + NativeWind' : 'Tailwind CSS + shadcn/ui', why: 'Tables / lists, filters and status badges without designing components from scratch.' },
+      { tech: 'Postgres (Supabase or Neon) + Prisma', why: 'Every vehicle, its status history and price changes in one shared database the whole lot can see.' },
+      { tech: 'NHTSA vPIC VIN decode API (free, no key)', why: 'Type or scan a VIN and prefill year, make, model, trim and body from a public government source.' }
+    );
+    must.length = 0;
+    must.push(
+      'VIN intake: enter or scan a 17-character VIN, decode year / make / model / trim, then add mileage, color, stock number, acquisition cost and date, and photos',
+      'A status per vehicle (in transit, in recon, front line / ready, on hold, sold) with a status history and who changed it',
+      'Pricing: asking price, acquisition and recon costs, gross margin, and a price-change log that never overwrites old prices',
+      'A lot list with days on lot per vehicle (aging buckets: 0-30, 31-60, 61-90, 90+), filters by status / make / age, and CSV export'
+    );
+    boss = 'Stock data that stays right: VIN check digits and duplicate VINs, days on lot counted from the right date (acquired vs front-line ready) across time zones, status changes that skip steps, price history, and staff roles so only managers change prices';
+  }
+  // Backlog 222 rest: "a budget app for couples": a shared household budget with shared accounts, who paid, and a split / settle-up
+  const coupleA = /^(web|mobile)$/.test(keys[0]) && !secondary && coupleBudget(lower) && !collA && !carA && !dieA && !dealerA;
+  if (coupleA) {
+    const pPhone = keys[0] === 'mobile';
+    name = /\bexpenses?\b/.test(lower) && !/\bbudget/.test(lower) ? 'Couples Expense Tracker' : 'Couples Budget App';
+    stack.length = 0;
+    stack.push(
+      { tech: pPhone ? 'Expo (React Native) + TypeScript' : 'Next.js (App Router) + TypeScript', why: pPhone ? 'Both partners log spending from their own phones.' : 'One app both partners open, on a laptop or a phone browser.' },
+      { tech: 'Supabase (Auth + Postgres with row-level security)', why: 'A shared household that both partners sign in to, where only the two of them can read or write its data.' },
+      { tech: 'Invite link (one-time code) to join the household', why: 'The second partner joins the same budget in one tap instead of re-creating it.' },
+      { tech: pPhone ? 'victory-native (charts)' : 'Chart.js', why: 'One spend-by-category chart and one per-partner split chart cover most of a couples budget view.' }
+    );
+    must.length = 0;
+    must.push(
+      'A shared household: one partner creates it and invites the other with a link or code, and both see the same transactions and budgets',
+      'Add a transaction in under 10 seconds: amount (integer cents), date, category, account (shared or personal), who paid, and how it is split (50/50, custom %, or personal / not shared)',
+      'Shared accounts and personal accounts side by side, with a monthly budget per category and spent / left bars',
+      'A "who owes whom" balance from shared expenses, a Settle up button that records the payment, a month view by category and by partner, and CSV export'
+    );
+    boss = 'Fair money math for two people: integer cents and splits that always add up (odd cents), personal vs shared expenses, refunds, one partner editing or deleting the other\'s entry, invite links that expire, and row-level security so no other household can see your data';
+  }
   // "a leaderboard for my discord server": XP per message with a cooldown, levels, /rank and /leaderboard
   const xpBot = keys[0] === 'bot' && !secondary && /\bdiscord\b/.test(lower) && /\b(leaderboards?|xp|level(l)?ing( system)?|levels? ups?|rank cards?)\b/.test(lower) && !/\b(games?|gaming stats|chess|valorant|fortnite|apex|league of legends|steam|minecraft|trivia|quiz|wordle|fantasy|music|twitch|telegram|slack|whatsapp|github|leetcode|fitness|workouts?|steps|strava|reading|books?|points? for (bugs?|issues?))\b/.test(lower);
   if (xpBot) {
@@ -3097,6 +3168,8 @@ function generate(idea) {
   if (/\bFlashcard$/.test(name) && /\bflash ?cards?\b/.test(lower)) name += 's';
   if (/\bFantasy (Baseball|Football|Basketball|Hockey|Soccer) Draft$/.test(name) && /\bdraft\b/.test(lower)) name += ' Helper';
   if (/\bMarkets?$/.test(name) && /\bdirectory\b/.test(lower) && /\bmarkets?\b/.test(lower)) name += ' Directory';
+  // Backlog 222 rest: "a todo app with natural language input" -> "Natural Language Todo"
+  if (/^(Natural Language Input|Understands Natural Language) Todo\b/.test(name)) name = name.replace(/^(Natural Language Input|Understands Natural Language)/, 'Natural Language');
   // names: "D&D Character Generator" (not "Characters"), "Game Dev Portfolio", "Indie Game Landing Page", "Memory Match Game"
   { const lib = lower.match(/\b([a-z]+) (librar(?:y|ies)|vault)\b/); if (lib && !/^(the|a|an|my|our|your|game|games|steam|music|photo|book|books|component|ui)$/.test(lib[1]) && new RegExp('\\b' + lib[1].replace(/s$/, '') + 's?$', 'i').test(name)) name += lib[2] === 'vault' ? ' Vault' : ' Library'; }
   name = name.replace(/\bChess Com\b/g, 'Chess.com').replace(/\bChesscom\b/g, 'Chess.com');
@@ -3213,6 +3286,9 @@ function generate(idea) {
   if (golfA) { ['Polish pass and onboarding', 'Share / invite flow', 'Steam / game API integration', 'Achievement badges', 'Leaderboards', 'Model picker', 'Conversation memory'].forEach(l => loot.delete(l)); lootFront(['Share a finished round as a scorecard image', 'Strokes gained-style breakdown by par 3 / 4 / 5 holes']); }
   if (stockA) { ['Share / invite flow', 'Steam / game API integration', 'Achievement badges', 'Leaderboards', 'Model picker', 'Conversation memory'].forEach(l => loot.delete(l)); lootFront(['Portfolio value over time chart from daily closing snapshots', 'Optional price-target notes per holding (no alerts or trading)']); }
   if (jrnlA) { ['Model picker', 'Share / invite flow', 'Steam / game API integration', 'Achievement badges', 'Leaderboards', 'Conversation memory'].forEach(l => loot.delete(l)); lootFront(['A "On this day" look back at entries from past months or years', 'Optional PIN / biometric lock on mobile']); }
+  if (dieA) { ['Share / invite flow', 'Steam / game API integration', 'Achievement badges', 'Leaderboards', 'Model picker', 'Conversation memory'].forEach(l => loot.delete(l)); lootFront(['A checklist view by series and year (have / need grid)', 'Printable or PDF collection list for insurance']); }
+  if (dealerA) { ['Share / invite flow', 'Steam / game API integration', 'Achievement badges', 'Leaderboards', 'Model picker', 'Conversation memory'].forEach(l => loot.delete(l)); lootFront(['Window sticker / listing sheet PDF per vehicle from its photos and specs', 'An aging report for the manager: every vehicle over 60 days on lot']); }
+  if (coupleA) { ['Steam / game API integration', 'Achievement badges', 'Leaderboards', 'Model picker', 'Conversation memory'].forEach(l => loot.delete(l)); lootFront(['Recurring shared bills (rent, utilities) that post each month', "CSV import from each partner's bank with duplicate detection"]); }
   if (emuPlay) { ['Leaderboards', 'Achievement badges', 'Share / invite flow'].forEach(l => loot.delete(l)); lootFront(['A live window or GIF of the run, stitched from the saved screenshots', 'Benchmark goals (badges, levels cleared, steps taken) to compare models and prompts', 'Map overlay drawn from RAM coordinates showing where the agent walked']); }
   if (ffHelpA) { ['Model picker', 'Conversation memory', 'Steam / game API integration', 'Achievement badges', 'Leaderboards', 'Share / invite flow'].forEach(l => loot.delete(l)); lootFront([ffHelpA && /\b(waivers?|waiver wire|pick ?ups?|free agents?)\b/.test(lower) ? 'FAAB bid suggestions from your league\'s past waiver bids' : 'An optimal lineup button that fills every spot at once', 'An email or push alert when a starter is ruled out before lock']); }
   if (tgBook) { ['Leaderboards', 'Achievement badges', 'Discord share button', 'Steam / game API integration', 'Share / invite flow', 'Model picker', 'Conversation memory'].forEach(l => loot.delete(l)); lootFront(['Deposits with Telegram Payments (or a Stripe link) before confirming', 'A Telegram Mini App with a calendar view for picking the slot']); }
@@ -3236,7 +3312,7 @@ function generate(idea) {
     pitch: `${cap(fixCase(idea.replace(/[.!?]+$/, '').replace(/^(please\s+)?((build|make|create|code)( me)?|i (want|need|would like) to (build|make|create)|i want|i need|help me (build|make))\s+/i, '')))} — shipped as ${article(primary.label)} ${lbl(primary.label)}${secondary ? ' with ' + article(secondary.label) + ' ' + lbl(secondary.label) + ' component' : ''}, scoped to one core loop that a real user can finish in under a minute.`,
     types: keys.map((k, i) => i === 0 ? primary.label : TYPES[k].label),
     mustHave: must,
-    outOfScope: [stockA ? 'Trading, order placement and automated execution (this is a tracker, not a broker)' : crowdVote ? 'Payments, paid listings and sponsored spots (sign-in is only there to stop double votes)' : 'User accounts / payments (unless the idea is about them)', ...(learner ? ['LLMs and API keys: the AI is a small neural network the game trains itself'] : []), 'Admin dashboards', 'Mobile-perfect design', 'Anything not needed for the core loop'],
+    outOfScope: [stockA ? 'Trading, order placement and automated execution (this is a tracker, not a broker)' : coupleA ? 'Payments / money movement between partners (settle up only records what was paid)' : crowdVote ? 'Payments, paid listings and sponsored spots (sign-in is only there to stop double votes)' : 'User accounts / payments (unless the idea is about them)', ...(learner ? ['LLMs and API keys: the AI is a small neural network the game trains itself'] : []), 'Admin dashboards', 'Mobile-perfect design', 'Anything not needed for the core loop'],
     boss: boss,
     loot: [...loot].slice(0, 6),
     success: [`A stranger can use it from a link or command with no explanation`, `The core loop works end to end 10 times in a row`, `You've shown it to 3 people and gotten feedback`],
