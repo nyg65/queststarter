@@ -352,6 +352,9 @@ function detectTypes(text) {
   // "a daily journal app with ai prompts": a private journal with one optional LLM reflection-prompt call, not an AI agent loop
   if (aiJournalApp(t)) { const m = /\b(mobile|ios|iphone|android|phone)\b/.test(t); keys.length = 0; keys.push(m ? 'mobile' : 'web'); }
   // Backlog 220 rest / 222 rest: die-cast collections, dealership stock and couples budgets are apps you fill in, not fetch / snapshot / alert data pipelines
+  // 2026-12-24 weak fallbacks: subscription / baby feeding / job application trackers and toy / model car collections are apps you fill in
+  if (fridgeMeal(t) || petSitBook(t) || ffDraft(t)) { const m = /\b(mobile|ios|iphone|android|phone)\b/.test(t); keys.length = 0; keys.push(m ? 'mobile' : 'web'); }
+  if (subsTrack(t) || babyFeed(t) || jobAppTrack(t) || toyCarColl(t)) { const m = /\b(mobile|ios|iphone|android|phone)\b/.test(t); keys.length = 0; keys.push(m ? 'mobile' : 'web'); }
   if (diecastColl(t) || dealerInv(t) || coupleBudget(t)) { const m = /\b(mobile|ios|iphone|android|phone)\b/.test(t); keys.length = 0; keys.push(m ? 'mobile' : 'web'); }
   // "a telegram bot that tracks crypto prices" / "a discord bot for crypto price alerts": one price-alert bot, not bot + data tool
   if (keys.includes('bot') && cryptoPriceBot(t)) { keys.length = 0; keys.push('bot'); }
@@ -504,6 +507,27 @@ function stockPortApp(t) { return /\b(stocks?|equit(y|ies)|etfs?|shares|investme
 // "a daily journal app with ai prompts": journaling with an optional one-shot AI reflection prompt
 function aiJournalApp(t) { return /\b(journals?|journaling|diary|diaries)\b/.test(t) && /\b(ai|llm|gpt|claude|gemini)\b/.test(t) && /\bprompts?\b/.test(t) && !/\b(agents?|agentic|autonomous\w*|chatbots?|chat|bots?|discord|telegram|slack|extensions?|plugins?|mcp|cli|therap(y|ist)|coach\w*|games?)\b/.test(t); }
 // Backlog 220 rest: "a hot wheels collection tracker" / "a matchbox collection tracker": a die-cast catalog you fill in (casting, series, year, card condition), not a fetch / alert data tool and not the real-car garage plan
+// Backlog 218 rest: "a weather dashboard for my city": a forecast view (current, hourly, daily), not a snapshot / diff / alert pipeline
+function weatherDash(t) { return /\bweather\b/.test(t) && /\b(dashboards?|forecasts?)\b/.test(t) && !/\b(alerts?|notif\w*|warnings?|severe|bots?|discord|telegram|slack|extensions?|plugins?|mcp|cli|agents?|games?|scrap\w*|stations?|sensors?|iot|raspberry|arduino|esp32)\b/.test(t); }
+// Backlog 218 rest: "a discord bot that tracks my expenses": personal expenses logged with slash commands, not the generic slash-command bot
+function dcExpenseBot(t) { return /\bdiscord\b/.test(t) && /\bbots?\b/.test(t) && /\b(expenses?|spending)\b/.test(t) && /\b(track\w*|log\w*|record\w*|keep\w*|manage\w*|tracker)\b/.test(t) && !/\b(split\w*|owes?|settle\w*|stocks?|crypto|portfolio|couples?|roommates?|trips?)\b/.test(t); }
+// Backlog 218 rest: "a discord bot that tracks stock prices": /quote, a watchlist and price alerts in Discord
+function dcStockBot(t) { return /\bdiscord\b/.test(t) && /\bbots?\b/.test(t) && /\b(stocks?|tickers?|share prices?)\b/.test(t) && /\b(prices?|quotes?|track\w*|watch\w*|alerts?)\b/.test(t) && !/\b(trad(e|es|ing)|portfolio|crypto|bitcoin|games?|inventory|in stock)\b/.test(t); }
+// Backlog 218 rest: "a twitter bot that posts daily quotes": a scheduled X post, not slash commands
+function xQuoteBot(t) { return /\bbots?\b/.test(t) && /\bquotes?\b/.test(t) && /\b(posts?|posting|tweets?|daily|every day)\b/.test(t) && (/\b(twitter|tweets?)\b/.test(t) || /\bx bot\b/.test(t) || /\bon x\b/.test(t)) && !/\b(discord|telegram|slack|stocks?|crypto|prices?)\b/.test(t); }
+// Backlog 218 rest: "a space shooter game in phaser": ship, bullets, waves, lives and score
+function spaceShooterGame(t) { return (/\bspace shooters?\b/.test(t) || /\bshmups?\b/.test(t) || /\bshoot[- ']?em[- ]?ups?\b/.test(t)) && !/\b(plugins?|mods?|editors?|level editor|bots?|discord|ai that plays|assets?)\b/.test(t); }
+// Backlog 218 rest: "a 2d metroidvania in godot": exploration, abilities that unlock areas, map and saves
+function metroidvaniaGame(t) { return /\bmetroidvania\b/.test(t) && !/\b(plugins?|editors?|tools?|map maker|bots?|discord|assets?)\b/.test(t); }
+// 2026-12-24 weak fallbacks: personal trackers you fill in, not fetch / snapshot / alert data pipelines
+function subsTrack(t) { return /\bsubscriptions?\b/.test(t) && /\b(track\w*|tracker|manager|management|log|organi[sz]er)\b/.test(t) && !/\b(bots?|discord|telegram|slack|extensions?|plugins?|mcp|cli|agents?|newsletters?|youtube|twitch|channels?|scrap\w*|games?|business|saas|stripe|billing|payments?|webhooks?|events?|pub\/?sub|push|subscription box(es)?|boxes)\b/.test(t); }
+function babyFeed(t) { return /\b(baby|babies|infant|newborn|breastfeed\w*)\b/.test(t) && /\b(feed\w*|feeding|feeds|diapers?|nursing|bottles?)\b/.test(t) && /\b(track\w*|tracker|log\w*|app|journal)\b/.test(t) && !/\b(bots?|discord|telegram|slack|extensions?|plugins?|mcp|cli|agents?|games?|names?|cameras?|recipes?)\b/.test(t); }
+function jobAppTrack(t) { return /\bjob (applications?|search|hunt\w*)\b/.test(t) && /\b(track\w*|tracker|log\w*|pipeline|board|organi[sz]er|manager)\b/.test(t) && !/\b(bots?|discord|telegram|slack|extensions?|plugins?|mcp|cli|agents?|auto[- ]?apply|resume|cover letters?|scrap\w*|alerts?|finder|search engine|games?)\b/.test(t); }
+function toyCarColl(t) { return /\b(toy|model) cars?\b/.test(t) && /\b(collections?|track\w*|catalog(ue)?s?|inventor(y|ies))\b/.test(t) && !diecastColl(t) && !/\b(prices?|values?|deals?|alerts?|scrap\w*|bots?|discord|telegram|slack|extensions?|plugins?|mcp|cli|agents?|games?|racing|race|marketplace|sell\w*|store|shop|directory|dealers?)\b/.test(t); }
+// 2026-12-24 weak fallbacks: fridge-to-meal recipes, pet sitting bookings, fantasy draft helpers
+function fridgeMeal(t) { return (/\bfridge[- ]to[- ]meal\b/.test(t) || (/\b(fridge|pantry|ingredients (i|you|we) have|what('s| is) in my (fridge|pantry))\b/.test(t) && /\b(recipes?|meals?)\b/.test(t)) || (/\brecipes?\b/.test(t) && /\bingredients (i|you|we) (already )?have\b/.test(t))) && /\b(apps?|web ?app|tool|finder|suggester|generator|recipes?|meals?|planner)\b/.test(t) && !/\b(bots?|discord|telegram|slack|extensions?|plugins?|mcp|cli|agents?|games?|delivery|grocery delivery|inventory tracker|expiry|expiration)\b/.test(t); }
+function petSitBook(t) { return /\b(pet[- ]?sitt\w*|pet sitters?|dog walk\w*|dog sitters?|cat sitters?)\b/.test(t) && /\b(book\w*|schedul\w*|appointments?|reserv\w*)\b/.test(t) && !/\b(bots?|discord|telegram|slack|whatsapp|extensions?|plugins?|mcp|cli|agents?|games?|marketplace for|directory)\b/.test(t); }
+function ffDraft(t) { return /\bfantasy (football|basketball|baseball|hockey|nfl|nba|mlb|nhl)\b/.test(t) && /\b(drafts?|mock drafts?)\b/.test(t) && /\b(helpers?|assistants?|tools?|apps?|boards?|prep|guide|planner|mock)\b/.test(t) && !/\b(bots?|discord|telegram|slack|twitch|extensions?|cli|dfs|draftkings|fanduel|agents? that|autonomous)\b/.test(t); }
 function diecastColl(t) { return /\b(hot ?wheels|matchbox|die[- ]?cast( cars?)?|tomica)\b/.test(t) && /\b(collections?|inventor(y|ies)|track\w*|catalog(ue)?s?|shelf|shelves|library)\b/.test(t) && !/\b(prices?|values?|deals?|alerts?|scrap\w*|bots?|discord|telegram|slack|extensions?|plugins?|mcp|cli|agents?|games?|racing|race|marketplace|sell\w*|store|shop|directory)\b/.test(t); }
 // Backlog 220 rest: "a car dealership inventory tracker" / "a car inventory app for my dealership": dealer stock (VIN intake, status, pricing, days on lot), not a fetch / alert data tool
 function dealerInv(t) { return /\b(dealerships?|dealers?|car lots?|auto lots?)\b/.test(t) && /\b(inventor(y|ies)|stock)\b/.test(t) && !/\b(bots?|discord|telegram|slack|extensions?|plugins?|mcp|cli|agents?|scrap\w*|alerts?|games?|marketplace|directory|parts|service department|crm|leads?|hot ?wheels|matchbox|die[- ]?cast|models?|toys?)\b/.test(t); }
@@ -3309,6 +3333,236 @@ function generate(idea) {
     const sv = lower.match(/\b(?:saves?|saving|save)\s+(?:(?:my|our|your|the|all|open|current|browser)\s+){0,2}tabs\b/);
     if (sv) name = 'Tab Saver ' + name;
   }
+
+  // Backlog 218 rest: "a weather dashboard for my city": current conditions, hourly and daily forecast for saved places
+  const wxA = keys[0] === 'data' && !secondary && weatherDash(lower);
+  if (wxA) {
+    stack.length = 0;
+    stack.push(
+      { tech: 'Next.js (App Router) + TypeScript', why: 'One dashboard page plus a server route that calls the weather API, so any key stays off the client.' },
+      { tech: 'Open-Meteo API (free, no key): geocoding search + forecast (current, hourly, daily)', why: 'City name to coordinates, then current conditions and the hourly / 7-day forecast in one call.' },
+      { tech: 'Server-side cache (about 10 minutes per location) + localStorage for saved places and units', why: 'Refreshing the page does not re-fetch every time, and your places and units are remembered without accounts.' },
+      { tech: 'Vercel', why: 'Free deploy for a Next.js dashboard.' }
+    );
+    must.length = 0;
+    must.push(
+      'Search a city by name (geocoding, with country / region shown when names repeat) and remember the last place and any saved places',
+      'Current conditions: temperature, feels like, weather description and icon, wind, humidity, precipitation and the local time of the reading',
+      'Hourly forecast for the next 24 hours (temperature, rain chance) and a 7-day forecast (high / low, conditions, sunrise / sunset)',
+      'A units toggle (C / F, km/h / mph) and clear loading, "city not found" and "weather source unavailable" states, showing when the data was last updated'
+    );
+    boss = 'Forecast data that matches the place and the clock: city names that exist in several countries, local time zones for "now" and the hourly forecast (not the browser time zone), unit conversions, caching so refreshes do not hammer the API, and stale or failed responses shown with their last-updated time instead of a blank page';
+  }
+  // Backlog 218 rest: "a discord bot that tracks my expenses": /expense add / list / budget / undo in Discord
+  const dcExpA = keys[0] === 'bot' && !secondary && dcExpenseBot(lower);
+  if (dcExpA) {
+    const si = stack.findIndex(x => /^SQLite/.test(x.tech)); if (si >= 0) stack[si] = { tech: 'SQLite (better-sqlite3), amounts as integer cents', why: 'Each user\'s expenses and budgets in one file; integer cents so totals never drift.' };
+    must.length = 0;
+    must.push(
+      '/expense add <amount> <category> [note] [date]: saved per user in SQLite as integer cents, with the reply only visible to you (ephemeral)',
+      '/expense list [month] [category]: your expenses newest first, with the month total and a total per category',
+      '/budget set <category> <amount> and /budget status: spent vs budget per category, with a warning at 80% and when you go over',
+      '/expense undo (removes your last entry) and /expense export [month] (a CSV file of your expenses), plus /help listing every command'
+    );
+    boss = 'Money and privacy in chat: integer cents instead of floating point, amounts typed as "12", "12.5" or "$12.50", month boundaries in each user\'s time zone, categories spelled differently ("food" vs "Food"), and replies that never show one user\'s expenses to the rest of the server';
+  }
+  // Backlog 218 rest: "a discord bot that tracks stock prices": cached quotes, watchlists and price alerts
+  const dcStockA = keys[0] === 'bot' && !secondary && !dcExpA && dcStockBot(lower);
+  if (dcStockA) {
+    stack.splice(1, 0, { tech: 'A stock quote API with a free tier (Finnhub, Twelve Data or Alpha Vantage) behind one shared cache (about 60s per ticker)', why: 'Current price, day change and previous close per ticker without spending the free-tier rate limit on every command.' });
+    must.length = 0;
+    must.push(
+      '/quote <ticker>: the cached latest price, day change ($ and %), previous close and last-updated time, with a clear reply for an unknown ticker',
+      '/watch <ticker>, /unwatch <ticker> and /watchlist: a per-user watchlist in SQLite, shown as one embed with every watched ticker\'s price and day change',
+      '/alert <ticker> above|below <price> (and /alerts, /alert remove): checked by one shared polling loop during market hours, sent once as a DM or channel message, then marked triggered',
+      'A short "delayed market data, not financial advice" note on quote replies, and friendly errors when the quote API is rate-limited or down'
+    );
+    boss = 'Rate limits and market hours: batching every watched and alerted ticker into as few quote calls as possible, free-tier limits per minute and per day, markets that are closed on nights, weekends and holidays (show the last close and say so), tickers that are delisted or renamed, and alerts that fire once instead of on every poll';
+  }
+  // Backlog 218 rest: "a twitter bot that posts daily quotes": one scheduled X post a day, no repeats
+  const xQuoteA = keys[0] === 'bot' && !secondary && xQuoteBot(lower);
+  if (xQuoteA) {
+    if (!stack.some(x => /cron|schedul/i.test(x.tech))) stack.splice(2, 0, { tech: 'node-cron (a daily job at a set time and time zone)', why: 'The quote goes out once a day at the same time even when nobody is watching.' });
+    must.length = 0;
+    must.push(
+      'A quote list (text + author) loaded from a JSON / CSV file into SQLite, with duplicates removed',
+      'A daily scheduled post at a set time and time zone: pick one quote that has not been posted yet, post it to X, and record the post id and date',
+      'No repeats until every quote has been posted, then reshuffle; skip a quote that is over 280 characters or split it into a thread',
+      'Restart-safe posting: if today\'s quote already went out, do not post again after a restart or redeploy; log failures and retry with backoff on rate limits'
+    );
+    boss = 'Posting exactly once a day: X API access tiers and write limits, OAuth tokens stored safely, restarts that would otherwise double-post, time zones and daylight saving for the posting time, quotes that are too long or contain duplicates, and API errors that must not lose the day\'s slot silently';
+  }
+  // Backlog 218 rest: "a space shooter game in phaser": ship, shooting, waves, lives, score
+  const shootA = keys[0] === 'game' && !secondary && must[0] === TYPES.game.must[0] && spaceShooterGame(lower);
+  if (shootA) {
+    must.length = 0;
+    must.push(
+      'A ship that moves (arrows / WASD, or drag on touch) inside the play area and shoots bullets (space / tap), with a fire-rate limit',
+      'Waves of enemies (and asteroids) that enter in patterns, shoot or dive, and are destroyed by bullets, with hit flashes and explosions',
+      'Collisions: bullets vs enemies, enemies / enemy bullets vs the ship; lives, brief invulnerability after a hit, and a score per enemy type',
+      'Waves that get harder, a game over screen with the final score and best score (saved locally), and restart'
+    );
+    boss = 'Game feel and fair collisions: tight movement and shooting, hitboxes smaller than the sprites, many bullets and enemies without slowdown (object pooling), a difficulty curve across waves, and juice (sound, particles, screen shake) that does not hide what hit you';
+  }
+  // Backlog 218 rest: "a 2d metroidvania in godot": exploration gated by abilities, map, saves
+  const metroA = keys[0] === 'game' && !secondary && !shootA && must[0] === TYPES.game.must[0] && metroidvaniaGame(lower);
+  if (metroA) {
+    must.length = 0;
+    must.push(
+      'A side-view player with run, jump (variable height, coyote time) and a basic attack, with a camera that follows between rooms',
+      'A small connected map of rooms built from tilemaps, with doors / passages blocked until you have the right ability',
+      'Two or three enemy types with health and contact damage, player health, and checkpoints / save points that restore health',
+      'At least two abilities (for example double jump and dash) found as pickups that open earlier areas, a simple map showing visited rooms, and saving progress (abilities, pickups, checkpoints) to disk'
+    );
+    boss = 'A world that opens up correctly: movement feel (coyote time, jump buffering), one-way platforms and ability gates that cannot soft-lock the player, room transitions and camera limits, enemy hitboxes, and save data that restores the exact abilities, pickups and checkpoint';
+  }
+  // 2026-12-24 weak fallback: "a subscription tracker": recurring charges, renewal dates and monthly cost
+  const subsA = /^(web|mobile)$/.test(keys[0]) && !secondary && subsTrack(lower) && !priorA && !golfA && !stockA && !jrnlA && !dieA && !dealerA && !coupleA;
+  if (subsA) {
+    const sPhone = keys[0] === 'mobile';
+    name = 'Subscription Tracker';
+    noDb();
+    { const li = stack.findIndex(x => /^localStorage|^Supabase/.test(x.tech)); if (li >= 0) stack.splice(li, 1); }
+    stack.push(
+      { tech: sPhone ? 'expo-sqlite (on-device database)' : 'IndexedDB via Dexie.js', why: 'Your subscriptions and prices stay on your device with no bank login, account or server.' },
+      { tech: sPhone ? 'expo-notifications (local scheduled notifications)' : 'Renewal list on open (optional browser notifications)', why: 'See what renews in the next 7 days; on the web a page can only notify while it is open, so the list is the reliable view.' },
+      { tech: 'Date math for billing cycles (date-fns or Temporal)', why: 'Monthly renewals on the 31st, yearly plans and free trials need correct next-renewal dates.' }
+    );
+    must.length = 0;
+    must.push(
+      'Add a subscription in under 20 seconds: name, price, billing cycle (weekly, monthly, yearly or custom), next renewal date, category, payment method and an optional free-trial end date',
+      'A list sorted by next renewal date, with renewals in the next 7 days highlighted, and edit, pause / cancel (kept in history) and delete',
+      'Totals: monthly and yearly cost across all active subscriptions, normalized across billing cycles, and cost by category',
+      'On-device storage with CSV export / import so your list is never locked in'
+    );
+    boss = 'Renewal dates that stay right: monthly plans billed on the 29th-31st rolling to the end of shorter months, yearly plans, free trials that turn into paid renewals, paused or cancelled subscriptions that should leave the totals, weekly vs monthly normalization, and time zones around midnight';
+  }
+  // 2026-12-24 weak fallback: "a baby feeding tracker": feeds, diapers and sleep logged in one tap
+  const babyA = /^(web|mobile)$/.test(keys[0]) && !secondary && !subsA && babyFeed(lower) && !priorA && !golfA && !stockA && !jrnlA && !dieA && !dealerA && !coupleA;
+  if (babyA) {
+    const bPhone = keys[0] === 'mobile';
+    name = /\bdiapers?\b/.test(lower) && /\bfeed/.test(lower) ? 'Baby Feeding and Diaper Tracker' : /\bdiapers?\b/.test(lower) && !/\bfeed/.test(lower) ? 'Baby Diaper Tracker' : 'Baby Feeding Tracker';
+    noDb();
+    { const li = stack.findIndex(x => /^localStorage|^Supabase/.test(x.tech)); if (li >= 0) stack.splice(li, 1); }
+    stack.push(
+      { tech: bPhone ? 'expo-sqlite (on-device database)' : 'IndexedDB via Dexie.js', why: 'Logs stay on the device, work at 3 AM with no signal, and need no account.' },
+      { tech: 'Big one-tap buttons and a running timer (start / stop) for nursing and naps', why: 'Logging happens one-handed while holding a baby, often in the dark.' },
+      { tech: bPhone ? 'Optional sync later (export / import first)' : 'Installable PWA (manifest + service worker)', why: 'Add it to the home screen so it opens like an app.' }
+    );
+    must.length = 0;
+    must.push(
+      'Log a feed in one or two taps: breast (left / right, with a timer or manual minutes), bottle (amount in ml or oz, breast milk or formula) or solids, with the time editable afterwards',
+      'Log diapers (wet, dirty, both) and sleep (nap start / end with a timer), each with an optional note',
+      'A timeline for today and earlier days, time since the last feed / diaper / nap, and daily totals (feeds, nursing minutes, bottle volume, diapers, sleep hours)',
+      'Edit or delete a mistaken entry, remember ml / oz, and JSON / CSV export so the log can be shared with a partner or pediatrician'
+    );
+    boss = 'Logs made half asleep: timers that keep running when the screen locks or the app closes (store the start time, not ticks), feeds that cross midnight counted on the right day, left / right side memory for the next nursing, duplicate taps, and units (ml vs oz) that never mix in totals';
+  }
+  // 2026-12-24 weak fallback: "a job application tracker": applications by status, follow-ups and notes
+  const jobA = /^(web|mobile)$/.test(keys[0]) && !secondary && !subsA && !babyA && jobAppTrack(lower) && !priorA && !golfA && !stockA && !jrnlA && !dieA && !dealerA && !coupleA;
+  if (jobA) {
+    const jPhone = keys[0] === 'mobile';
+    name = 'Job Application Tracker';
+    noDb();
+    { const li = stack.findIndex(x => /^localStorage|^Supabase/.test(x.tech)); if (li >= 0) stack.splice(li, 1); }
+    stack.push(
+      { tech: jPhone ? 'expo-sqlite (on-device database)' : 'IndexedDB via Dexie.js', why: 'Applications, contacts and notes stay private on your device with no account.' },
+      { tech: jPhone ? 'A status list grouped by stage' : 'Drag-and-drop board (dnd-kit) with a table view', why: 'Move an application from Applied to Interviewing in one gesture, or scan everything in a table.' },
+      { tech: 'CSV export / import (Papa Parse on the web)', why: 'Back up the search or move it from a spreadsheet.' }
+    );
+    must.length = 0;
+    must.push(
+      'Add an application: company, role, job link, location / remote, salary range, date applied, source, contact and notes',
+      'A board or grouped list by status (saved, applied, phone screen, interviewing, offer, rejected, withdrawn) and moving an application between statuses, with the date of each status change',
+      'Follow-up dates and interviews with a "Needs follow-up" list for anything due or overdue, plus search and filters (status, company, date)',
+      'Stats for the search (applications per week, response rate, interviews) and CSV export / import'
+    );
+    boss = 'A pipeline you trust over months: status history that is kept when you move an application back, follow-up dates in your time zone, duplicate applications to the same role, long notes, and data that survives a cleared cache only if you exported it';
+  }
+  // 2026-12-24 weak fallback: "a toy car collection tracker" / "a model car collection tracker": a catalog you fill in
+  const toyA = /^(web|mobile)$/.test(keys[0]) && !secondary && !subsA && !babyA && !jobA && toyCarColl(lower) && !priorA && !golfA && !stockA && !jrnlA && !dieA && !dealerA && !coupleA;
+  if (toyA) {
+    const tPhone = keys[0] === 'mobile';
+    name = /\bmodel\b/.test(lower) ? 'Model Car Collection Tracker' : 'Toy Car Collection Tracker';
+    noDb();
+    { const li = stack.findIndex(x => /^localStorage|^Supabase/.test(x.tech)); if (li >= 0) stack.splice(li, 1); }
+    stack.push(
+      { tech: tPhone ? 'expo-sqlite (on-device database)' : 'IndexedDB via Dexie.js', why: 'Cars, photos and your wishlist stay on your device with no accounts or server.' },
+      { tech: tPhone ? 'expo-image-picker + expo-image-manipulator' : 'Browser image resize (canvas) before saving', why: 'Photos from the camera, shrunk to about 1600px with a thumbnail so a big collection stays fast.' }
+    );
+    must.length = 0;
+    must.push(
+      'Add a car in under 30 seconds: brand / maker, model name, real car it represents, scale (1:18, 1:24, 1:43, 1:64...), year, color, condition (mint in box, opened, loose, damaged) and where it is stored',
+      'Photos per car, resized and stored on the device, shown in a grid with search and filters (brand, scale, condition, storage location)',
+      'Quantity and duplicates, a wishlist of cars you are looking for, and purchase price and date',
+      'An estimated value per car that you update by hand (with the date set), the collection total, and CSV export / import so the collection is never locked in'
+    );
+    boss = 'A catalog you will not redo: the same model in several scales and colors, kits vs built models, boxed vs loose condition, duplicates as a quantity, photos that bloat storage, and backups you have actually restored from (export / import)';
+  }
+
+  // 2026-12-24 weak fallback: "a fridge-to-meal recipe app": recipes ranked by the ingredients you have
+  const fridgeA = /^(web|mobile)$/.test(keys[0]) && !secondary && fridgeMeal(lower) && !priorA && !subsA && !babyA && !jobA && !toyA;
+  if (fridgeA) {
+    name = 'Fridge-to-Meal Recipe App';
+    noDb();
+    stack.length = 0;
+    stack.push(
+      { tech: keys[0] === 'mobile' ? 'Expo (React Native) + TypeScript' : 'Next.js (App Router) + TypeScript', why: 'One app for the ingredient list, the recipe matches and the recipe page.' },
+      { tech: 'A recipe dataset or API (TheMealDB free API, or a bundled recipe JSON with ingredients per recipe)', why: 'Recipes with ingredient lists you can match against what is in the fridge.' },
+      { tech: 'Ingredient normalization (lowercase, singular, aliases like "scallion" = "green onion")', why: 'Matching only works if "Tomatoes" and "tomato" count as the same ingredient.' },
+      { tech: keys[0] === 'mobile' ? 'expo-sqlite or AsyncStorage for the saved fridge and favorites' : 'localStorage for the saved fridge and favorites', why: 'Your ingredients and favorites stay on the device with no account.' }
+    );
+    must.length = 0;
+    must.push(
+      'Add what is in your fridge / pantry: type an ingredient with autocomplete, or tap common ingredients, and remove them as you use them; the list is saved on the device',
+      'Recipe matches ranked by how many of the recipe\'s ingredients you have, showing "you have 5 of 7" and the missing ingredients for each recipe',
+      'Filters: only recipes I can make now, max missing ingredients, meal type, max time, and diet (vegetarian, etc.)',
+      'A recipe page with ingredients (have / missing marked), steps, servings scaler, a favorite button, and a missing-ingredients shopping list'
+    );
+    boss = 'Matching real ingredients: plurals and aliases ("tomatoes" vs "tomato", "scallion" vs "green onion"), staples like salt, oil and water that should not count as missing, recipes where an ingredient is optional, ranking ties, and a recipe source that is rate-limited or missing ingredient data';
+  }
+  // 2026-12-24 weak fallback: "a pet sitting booking app": services, availability, booking requests
+  const petA = /^(web|mobile)$/.test(keys[0]) && !secondary && !fridgeA && petSitBook(lower) && !priorA && !subsA && !babyA && !jobA && !toyA;
+  if (petA) {
+    name = /\bdog walk/.test(lower) && !/sitt/.test(lower) ? 'Dog Walking Booking' : 'Pet Sitting Booking';
+    stack.length = 0;
+    stack.push(
+      { tech: 'Next.js (App Router) + TypeScript', why: 'Public sitter pages, the booking flow and the sitter dashboard in one app.' },
+      { tech: 'Supabase (Postgres + Auth with row-level security)', why: 'Sitters manage their own availability and bookings; owners see only their own requests.' },
+      { tech: 'Availability slots stored in UTC with the sitter\'s time zone', why: 'Bookings must not double-book a sitter or shift by an hour around daylight saving.' },
+      { tech: 'Resend (email) for booking confirmations', why: 'Owners and sitters get an email when a request is made, accepted or declined.' }
+    );
+    must.length = 0;
+    must.push(
+      'Sitter profile: services (drop-in visit, dog walk, overnight stay), prices, service area, pet types and a short bio',
+      'Sitter availability: weekly hours plus blocked dates, shown to owners as open dates / time slots',
+      'Owner booking request: pick a sitter, service, dates / times and pets (name, type, notes), then send a request; the sitter accepts or declines',
+      'Booking status for both sides (requested, confirmed, declined, cancelled, completed) with email on each change, and no double-booking of the same sitter and time'
+    );
+    boss = 'Bookings that never overlap: two owners requesting the same slot at once, overnight stays that span days vs hourly walks, time zones and daylight saving, cancellations that free the slot, and owners and sitters seeing only their own bookings (row-level security)';
+  }
+  // 2026-12-24 weak fallback: "a fantasy football draft helper": draft board, best available, roster needs
+  const draftA = /^(web|mobile|agent)$/.test(keys[0]) && !secondary && !fridgeA && !petA && ffDraft(lower);
+  if (draftA) {
+    if (keys[0] === 'agent') { keys.splice(0, keys.length, 'web'); primary = { ...TYPES.web }; }
+    const sp = ffSport(lower);
+    name = 'Fantasy ' + sp.charAt(0).toUpperCase() + sp.slice(1) + ' Draft Helper';
+    stack.length = 0;
+    stack.push(
+      { tech: 'Next.js (App Router) + TypeScript', why: 'A fast draft board that updates as picks are made, usable on a laptop during the draft.' },
+      { tech: 'Player rankings / ADP from a CSV you import (or the Sleeper players API for names, teams and positions)', why: 'Rankings and average draft position drive the best-available list; importing a CSV avoids depending on one paid source.' },
+      { tech: 'localStorage for the draft state (settings, picks, your roster)', why: 'The draft survives a refresh without accounts or a server.' },
+      { tech: 'Tailwind CSS + shadcn/ui', why: 'Tables, position filters and roster panels without designing components from scratch.' }
+    );
+    must.length = 0;
+    must.push(
+      'Draft setup: league size, scoring (' + (sp === 'football' ? 'standard, half-PPR, PPR' : 'league scoring settings') + '), roster slots and your draft position, with snake or linear order',
+      'Import or load player rankings with ADP, position and team, and a draft board where you mark each pick (yours or another team\'s) as it happens, with undo',
+      'Best available list filtered by position, ranked by your rankings and ADP, with a suggested pick based on your roster needs (open starting slots) and positional scarcity',
+      'Your roster by slot with byes shown, the next pick number and picks until your turn, and the draft state saved locally'
+    );
+    boss = 'Advice that keeps up with a live draft: snake order and turn picks computed correctly, players drafted by others removed everywhere, roster needs that change as slots fill, rankings that differ by scoring format' + (sp === 'football' ? ' (PPR vs standard)' : '') + ', and state that survives a refresh mid-draft';
+  }
   const loot = new Set();
   for (const f of FLAVOR) if (f.kw.some(k => hasWord(lower, k) || (k.length > 4 && lower.includes(k)))) f.loot.forEach(l => loot.add(l));
   // photo apps get photo-app loot instead of chatbot loot (no model picker or conversation memory)
@@ -3417,6 +3671,19 @@ function generate(idea) {
   if (jrnlA) { ['Model picker', 'Share / invite flow', 'Steam / game API integration', 'Achievement badges', 'Leaderboards', 'Conversation memory'].forEach(l => loot.delete(l)); lootFront(['A "On this day" look back at entries from past months or years', 'Optional PIN / biometric lock on mobile']); }
   if (dieA) { ['Share / invite flow', 'Steam / game API integration', 'Achievement badges', 'Leaderboards', 'Model picker', 'Conversation memory'].forEach(l => loot.delete(l)); lootFront(['A checklist view by series and year (have / need grid)', 'Printable or PDF collection list for insurance']); }
   if (dealerA) { ['Share / invite flow', 'Steam / game API integration', 'Achievement badges', 'Leaderboards', 'Model picker', 'Conversation memory'].forEach(l => loot.delete(l)); lootFront(['Window sticker / listing sheet PDF per vehicle from its photos and specs', 'An aging report for the manager: every vehicle over 60 days on lot']); }
+  if (wxA) { ['Share / invite flow', 'Steam / game API integration', 'Achievement badges', 'Leaderboards', 'Model picker', 'Conversation memory'].forEach(l => loot.delete(l)); lootFront(['Use my location (browser geolocation) as the starting place', 'Severe weather alerts from the National Weather Service API for US places']); }
+  if (dcExpA) { ['Share / invite flow', 'Steam / game API integration', 'Achievement badges', 'Leaderboards', 'Model picker', 'Conversation memory'].forEach(l => loot.delete(l)); lootFront(['A monthly summary chart image (QuickChart) posted with /expense list', 'Recurring expenses (rent, subscriptions) logged automatically each month']); }
+  if (dcStockA) { ['Share / invite flow', 'Steam / game API integration', 'Achievement badges', 'Leaderboards', 'Model picker', 'Conversation memory'].forEach(l => loot.delete(l)); lootFront(['A sparkline price chart image attached to /quote replies', 'A daily watchlist post at market close in a channel picked with /setchannel']); }
+  if (xQuoteA) { ['Share / invite flow', 'Steam / game API integration', 'Achievement badges', 'Leaderboards', 'Model picker', 'Conversation memory'].forEach(l => loot.delete(l)); lootFront(['Quote images (text on a background) attached to each post', 'A small admin page or command to add quotes and see the posting history']); }
+  if (shootA) { lootFront(['Power-ups (spread shot, shield, rapid fire) dropped by enemies', 'A boss enemy every few waves']); }
+  if (metroA) { lootFront(['A boss at the end of the first area that guards the next ability', 'Breakable walls and secrets that reward backtracking']); }
+  if (subsA) { ['Share / invite flow', 'Steam / game API integration', 'Achievement badges', 'Leaderboards', 'Model picker', 'Conversation memory'].forEach(l => loot.delete(l)); lootFront(['Calendar view of upcoming renewals', 'Price-change history per subscription']); }
+  if (babyA) { ['Share / invite flow', 'Steam / game API integration', 'Achievement badges', 'Leaderboards', 'Model picker', 'Conversation memory'].forEach(l => loot.delete(l)); lootFront(['Growth entries (weight, length) with a simple chart', 'Share the log with a partner by export / import']); }
+  if (jobA) { ['Share / invite flow', 'Steam / game API integration', 'Achievement badges', 'Leaderboards', 'Model picker', 'Conversation memory'].forEach(l => loot.delete(l)); lootFront(['Attach the resume version and cover letter used for each application', 'Interview prep notes per application']); }
+  if (fridgeA) { ['Steam / game API integration', 'Achievement badges', 'Leaderboards', 'Model picker', 'Conversation memory'].forEach(l => loot.delete(l)); lootFront(['Mark staples (salt, oil, water) that you always have', 'Use-soon list for ingredients close to their expiry date']); }
+  if (petA) { ['Steam / game API integration', 'Achievement badges', 'Leaderboards', 'Model picker', 'Conversation memory'].forEach(l => loot.delete(l)); lootFront(['Visit notes and photos from the sitter after each visit', 'Repeat bookings (every weekday walk) created as a series']); }
+  if (draftA) { ['Steam / game API integration', 'Achievement badges', 'Leaderboards', 'Model picker', 'Conversation memory'].forEach(l => loot.delete(l)); lootFront(['Mock draft mode against auto-picking teams based on ADP', 'Keeper and auction draft settings']); }
+  if (toyA) { ['Share / invite flow', 'Steam / game API integration', 'Achievement badges', 'Leaderboards', 'Model picker', 'Conversation memory'].forEach(l => loot.delete(l)); lootFront(['A checklist view by brand and scale (have / need grid)', 'Printable or PDF collection list for insurance']); }
   if (coupleA) { ['Steam / game API integration', 'Achievement badges', 'Leaderboards', 'Model picker', 'Conversation memory'].forEach(l => loot.delete(l)); lootFront(['Recurring shared bills (rent, utilities) that post each month', "CSV import from each partner's bank with duplicate detection"]); }
   if (emuPlay) { ['Leaderboards', 'Achievement badges', 'Share / invite flow'].forEach(l => loot.delete(l)); lootFront(['A live window or GIF of the run, stitched from the saved screenshots', 'Benchmark goals (badges, levels cleared, steps taken) to compare models and prompts', 'Map overlay drawn from RAM coordinates showing where the agent walked']); }
   if (ffHelpA) { ['Model picker', 'Conversation memory', 'Steam / game API integration', 'Achievement badges', 'Leaderboards', 'Share / invite flow'].forEach(l => loot.delete(l)); lootFront([ffHelpA && /\b(waivers?|waiver wire|pick ?ups?|free agents?)\b/.test(lower) ? 'FAAB bid suggestions from your league\'s past waiver bids' : 'An optimal lineup button that fills every spot at once', 'An email or push alert when a starter is ruled out before lock']); }
