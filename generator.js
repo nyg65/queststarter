@@ -354,6 +354,10 @@ function detectTypes(text) {
   // Backlog 220 rest / 222 rest: die-cast collections, dealership stock and couples budgets are apps you fill in, not fetch / snapshot / alert data pipelines
   // 2026-12-24 weak fallbacks: subscription / baby feeding / job application trackers and toy / model car collections are apps you fill in
   if (fridgeMeal(t) || petSitBook(t) || ffDraft(t)) { const m = /\b(mobile|ios|iphone|android|phone)\b/.test(t); keys.length = 0; keys.push(m ? 'mobile' : 'web'); }
+  // Backlog 224: baby trackers are apps a parent fills in; Discord stock price alert bots are one bot; a bare metroidvania is a game
+  if (babyTrackAny(t) && !babyFeed(t)) { const m = /\b(mobile|ios|iphone|android|phone)\b/.test(t); keys.length = 0; keys.push(m ? 'mobile' : 'web'); }
+  if (dcStockBot(t) && keys.includes('bot')) { keys.length = 0; keys.push('bot'); }
+  if (metroBare(t) && keys[0] !== 'game') { keys.length = 0; keys.push('game'); }
   if (subsTrack(t) || babyFeed(t) || jobAppTrack(t) || toyCarColl(t)) { const m = /\b(mobile|ios|iphone|android|phone)\b/.test(t); keys.length = 0; keys.push(m ? 'mobile' : 'web'); }
   if (diecastColl(t) || dealerInv(t) || coupleBudget(t)) { const m = /\b(mobile|ios|iphone|android|phone)\b/.test(t); keys.length = 0; keys.push(m ? 'mobile' : 'web'); }
   // "a telegram bot that tracks crypto prices" / "a discord bot for crypto price alerts": one price-alert bot, not bot + data tool
@@ -519,6 +523,12 @@ function xQuoteBot(t) { return /\bbots?\b/.test(t) && /\bquotes?\b/.test(t) && /
 function spaceShooterGame(t) { return (/\bspace shooters?\b/.test(t) || /\bshmups?\b/.test(t) || /\bshoot[- ']?em[- ]?ups?\b/.test(t)) && !/\b(plugins?|mods?|editors?|level editor|bots?|discord|ai that plays|assets?)\b/.test(t); }
 // Backlog 218 rest: "a 2d metroidvania in godot": exploration, abilities that unlock areas, map and saves
 function metroidvaniaGame(t) { return /\bmetroidvania\b/.test(t) && !/\b(plugins?|editors?|tools?|map maker|bots?|discord|assets?)\b/.test(t); }
+// Backlog 224: bare "a metroidvania" (no "game" / engine word) is still a game to build
+function metroBare(t) { return metroidvaniaGame(t) && !/\b(trackers?|maps? tracker|wiki|reviews?|tier ?lists?|guides?)\b/.test(t); }
+// Backlog 224: "a mobile baby tracker app" / "a baby tracker": feeds, diapers, sleep and growth logged by a parent, not a fetch / snapshot / alert data pipeline
+function babyTrackAny(t) { return /\b(baby|babies|infant|newborn)\b/.test(t) && /\b(trackers?|tracking|track|log|logs|logger)\b/.test(t) && !/\b(bots?|discord|telegram|slack|extensions?|plugins?|mcp|cli|agents?|games?|names?|cameras?|monitors?|recipes?|pregnan\w*|sleep)\b/.test(t); }
+// Backlog 224: "a discord bot that posts daily quotes": a scheduled channel post, not slash commands
+function dcQuoteBot(t) { return /\bdiscord\b/.test(t) && /\bbots?\b/.test(t) && /\bquotes?\b/.test(t) && /\b(posts?|posting|daily|every day|each day|schedul\w*)\b/.test(t) && !/\b(stocks?|crypto|prices?|games?|trivia|generators?)\b/.test(t); }
 // 2026-12-24 weak fallbacks: personal trackers you fill in, not fetch / snapshot / alert data pipelines
 function subsTrack(t) { return /\bsubscriptions?\b/.test(t) && /\b(track\w*|tracker|manager|management|log|organi[sz]er)\b/.test(t) && !/\b(bots?|discord|telegram|slack|extensions?|plugins?|mcp|cli|agents?|newsletters?|youtube|twitch|channels?|scrap\w*|games?|business|saas|stripe|billing|payments?|webhooks?|events?|pub\/?sub|push|subscription box(es)?|boxes)\b/.test(t); }
 function babyFeed(t) { return /\b(baby|babies|infant|newborn|breastfeed\w*)\b/.test(t) && /\b(feed\w*|feeding|feeds|diapers?|nursing|bottles?)\b/.test(t) && /\b(track\w*|tracker|log\w*|app|journal)\b/.test(t) && !/\b(bots?|discord|telegram|slack|extensions?|plugins?|mcp|cli|agents?|games?|names?|cameras?|recipes?)\b/.test(t); }
@@ -3438,10 +3448,10 @@ function generate(idea) {
     boss = 'Renewal dates that stay right: monthly plans billed on the 29th-31st rolling to the end of shorter months, yearly plans, free trials that turn into paid renewals, paused or cancelled subscriptions that should leave the totals, weekly vs monthly normalization, and time zones around midnight';
   }
   // 2026-12-24 weak fallback: "a baby feeding tracker": feeds, diapers and sleep logged in one tap
-  const babyA = /^(web|mobile)$/.test(keys[0]) && !secondary && !subsA && babyFeed(lower) && !priorA && !golfA && !stockA && !jrnlA && !dieA && !dealerA && !coupleA;
+  const babyA = /^(web|mobile)$/.test(keys[0]) && !secondary && !subsA && (babyFeed(lower) || babyTrackAny(lower)) && !priorA && !golfA && !stockA && !jrnlA && !dieA && !dealerA && !coupleA;
   if (babyA) {
     const bPhone = keys[0] === 'mobile';
-    name = /\bdiapers?\b/.test(lower) && /\bfeed/.test(lower) ? 'Baby Feeding and Diaper Tracker' : /\bdiapers?\b/.test(lower) && !/\bfeed/.test(lower) ? 'Baby Diaper Tracker' : 'Baby Feeding Tracker';
+    name = !babyFeed(lower) ? (/\bnewborn\b/.test(lower) ? 'Newborn Tracker' : /\binfants?\b/.test(lower) ? 'Infant Tracker' : /\bbaby care\b/.test(lower) ? 'Baby Care Tracker' : 'Baby Tracker') : /\bdiapers?\b/.test(lower) && /\bfeed/.test(lower) ? 'Baby Feeding and Diaper Tracker' : /\bdiapers?\b/.test(lower) && !/\bfeed/.test(lower) ? 'Baby Diaper Tracker' : 'Baby Feeding Tracker';
     noDb();
     { const li = stack.findIndex(x => /^localStorage|^Supabase/.test(x.tech)); if (li >= 0) stack.splice(li, 1); }
     stack.push(
@@ -3563,6 +3573,23 @@ function generate(idea) {
     );
     boss = 'Advice that keeps up with a live draft: snake order and turn picks computed correctly, players drafted by others removed everywhere, roster needs that change as slots fill, rankings that differ by scoring format' + (sp === 'football' ? ' (PPR vs standard)' : '') + ', and state that survives a refresh mid-draft';
   }
+  // Backlog 224: "a discord bot that posts daily quotes": one scheduled post a day in a chosen channel, no repeats
+  const dcQuoteA = keys[0] === 'bot' && !secondary && dcQuoteBot(lower);
+  if (dcQuoteA) {
+    if (!stack.some(x => /cron|schedul/i.test(x.tech))) stack.splice(2, 0, { tech: 'node-cron (a daily job at a set time and time zone)', why: 'The quote goes out once a day at the same time even when nobody is watching.' });
+    must.length = 0;
+    must.push(
+      'A quote list (text + author) loaded from a JSON / CSV file into SQLite, with duplicates removed',
+      '/setquotes channel and /setquotes time: an admin picks the channel and the daily posting time and time zone per server, saved in SQLite',
+      'A daily scheduled post: pick one quote that has not been posted in that server yet, post it as an embed, and record the message id and date; no repeats until every quote has been posted, then reshuffle',
+      '/quote posts a random quote on demand, and restart-safe posting: if today\'s quote already went out, do not post again after a restart or redeploy; log failures when the bot lost access to the channel'
+    );
+    boss = 'Posting exactly once a day per server: restarts that would otherwise double-post, time zones and daylight saving for the posting time, channels that were deleted or where the bot cannot send, quotes with duplicates, and several servers with different channels and times';
+    if (/^(Discord Bot|Bot|Quote Day Poster)$/.test(name)) name = 'Daily Quotes Poster';
+  }
+  // Backlog 224: "a discord bot for stock price alerts": name the alert bot for what it does
+  if (metroBare(lower) && keys[0] === 'game' && /^(Phone|Mobile|iPhone|Android|iOS) Metroidvania$/.test(name)) name = 'Metroidvania';
+  if (dcStockA && /\balerts?\b/.test(lower) && /^(Discord Bot|Channel Alerts|Stock Price Alerts Sender)$/.test(name)) name = 'Stock Price Alert Bot';
   const loot = new Set();
   for (const f of FLAVOR) if (f.kw.some(k => hasWord(lower, k) || (k.length > 4 && lower.includes(k)))) f.loot.forEach(l => loot.add(l));
   // photo apps get photo-app loot instead of chatbot loot (no model picker or conversation memory)
