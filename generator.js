@@ -388,6 +388,8 @@ function detectTypes(text) {
   if (steamPrice(t) && /\bscripts?\b/.test(t) && !/\b(bots?|discord|telegram|slack|twitch|websites?|web ?apps?|sites?|apps?|extensions?)\b/.test(t)) { keys.length = 0; keys.push('data'); }
   // "a website for my game studio": a static studio site, not a game
   if (studioSite(t)) { keys.length = 0; keys.push('web'); }
+  // Backlog 225: pet health record trackers and running pace trackers are logs you fill in, not fetch / snapshot / alert data pipelines
+  if (petHealthApp(t) || runPaceApp(t)) { const m = /\b(mobile|ios|iphone|android|phone)\b/.test(t); keys.length = 0; keys.push(m ? 'mobile' : 'web'); }
   return keys.length ? keys.slice(0, 2) : ['web'];
 }
 function turnTimer(t) { return /\bturn (timers?|clocks?)\b/.test(t) && /\b(board ?games?|tabletop|game ?nights?|games?|players?|table)\b/.test(t) && !/\b(turn[- ]based|bots?|discord|twitch|slack|telegram|cli|extensions?)\b/.test(t); }
@@ -529,6 +531,21 @@ function metroBare(t) { return metroidvaniaGame(t) && !/\b(trackers?|maps? track
 function babyTrackAny(t) { return /\b(baby|babies|infant|newborn)\b/.test(t) && /\b(trackers?|tracking|track|log|logs|logger)\b/.test(t) && !/\b(bots?|discord|telegram|slack|extensions?|plugins?|mcp|cli|agents?|games?|names?|cameras?|monitors?|recipes?|pregnan\w*|sleep)\b/.test(t); }
 // Backlog 224: "a discord bot that posts daily quotes": a scheduled channel post, not slash commands
 function dcQuoteBot(t) { return /\bdiscord\b/.test(t) && /\bbots?\b/.test(t) && /\bquotes?\b/.test(t) && /\b(posts?|posting|daily|every day|each day|schedul\w*)\b/.test(t) && !/\b(stocks?|crypto|prices?|games?|trivia|generators?)\b/.test(t); }
+// Backlog 225: weak fallbacks that keep generic must-haves or get the fetch / snapshot / alert data tool
+const B225_NOT = /\b(bots?|discord|telegram|slack|extensions?|plugins?|mcp|cli|agents?|games?)\b/;
+function readingListApp(t) { return /\breading lists?\b/.test(t) && !B225_NOT.test(t) && !/\b(generators?|recommend\w*|ai|kids?|children)\b/.test(t); }
+function mealPlannerApp(t) { return /\b(meal plann(er|ers|ing)|weekly meal plans?)\b/.test(t) && !mealMacroApp(t) && !fridgeMeal(t) && !B225_NOT.test(t) && !/\b(ai|llm|gpt|claude|gemini|generators?|prep)\b/.test(t); }
+function urlShortApp(t) { return /\b(url|links?) shorten\w*\b/.test(t) && !B225_NOT.test(t); }
+function stockAlertApp(t) { return /\bstocks?\b/.test(t) && /\b(price )?alerts?\b/.test(t) && /\b(apps?|web ?apps?|websites?|sites?|dashboards?)\b/.test(t) && !/\b(bots?|discord|telegram|slack|extensions?|plugins?|mcp|cli|agents?|crypto|games?|portfolios?)\b/.test(t); }
+function recipeShareApp(t) { return /\brecipes?\b/.test(t) && /\b(shar\w*|community)\b/.test(t) && !fridgeMeal(t) && !B225_NOT.test(t) && !/\b(ai|generators?)\b/.test(t); }
+function flashcardApp(t) { return /\bflash ?cards?\b/.test(t) && !B225_NOT.test(t) && !/\b(ai|llm|gpt|claude|generators?|generat\w*|convert\w*|from)\b/.test(t); }
+function metroEditor(t) { return /\bmetroidvania\b/.test(t) && /\b(level|map|room) (editors?|designers?|builders?|makers?)\b/.test(t) && !/\b(plugins?|bots?|discord)\b/.test(t); }
+function petHealthApp(t) { return /\b(pets?|dogs?|cats?|pupp\w*|kittens?)\b/.test(t) && /\b(health|medical|vet|vets|veterinary|vaccin\w*|medications?|meds)\b/.test(t) && /\b(records?|track\w*|logs?|history|journal|app)\b/.test(t) && !petSitBook(t) && !/\b(bots?|discord|telegram|slack|extensions?|plugins?|mcp|cli|agents?|games?|insurance|sitters?|sitting|gps|lost|collars?)\b/.test(t); }
+function runPaceApp(t) { return /\b(running|runs?|jogging)\b/.test(t) && /\bpaces?\b/.test(t) && /\b(track\w*|logs?|app|calculator)\b/.test(t) && !/\b(bots?|discord|telegram|slack|extensions?|plugins?|mcp|cli|agents?|games?|servers?|processes|services?|containers?|scripts?|programs?|background)\b/.test(t); }
+function tgWeatherBot(t) { return /\btelegram\b/.test(t) && /\bbots?\b/.test(t) && /\bweather\b/.test(t) && !/\bweather stations?\b/.test(t) && !/\b(discord|slack|games?|ai|llm)\b/.test(t); }
+function dcWelcomeBot(t) { return /\bdiscord\b/.test(t) && /\b(welcom\w*|greets?|greeting)\b/.test(t) && /\b(bots?|members?|users?|joins?)\b/.test(t) && !/\b(telegram|slack|games?|websites?|pages?)\b/.test(t); }
+function dcVerseBot(t) { return /\bdiscord\b/.test(t) && /\bbots?\b/.test(t) && /\b(bible|scriptures?|verses?)\b/.test(t) && /\b(posts?|posting|daily|every day|each day|schedul\w*)\b/.test(t) && !/\b(trivia|quiz\w*|games?)\b/.test(t); }
+function mdPdfName(t) { return /\bmarkdown\s+(to|into|2)\s+pdf\b/.test(t) && /\bconverters?\b/.test(t); }
 // 2026-12-24 weak fallbacks: personal trackers you fill in, not fetch / snapshot / alert data pipelines
 function subsTrack(t) { return /\bsubscriptions?\b/.test(t) && /\b(track\w*|tracker|manager|management|log|organi[sz]er)\b/.test(t) && !/\b(bots?|discord|telegram|slack|extensions?|plugins?|mcp|cli|agents?|newsletters?|youtube|twitch|channels?|scrap\w*|games?|business|saas|stripe|billing|payments?|webhooks?|events?|pub\/?sub|push|subscription box(es)?|boxes)\b/.test(t); }
 function babyFeed(t) { return /\b(baby|babies|infant|newborn|breastfeed\w*)\b/.test(t) && /\b(feed\w*|feeding|feeds|diapers?|nursing|bottles?)\b/.test(t) && /\b(track\w*|tracker|log\w*|app|journal)\b/.test(t) && !/\b(bots?|discord|telegram|slack|extensions?|plugins?|mcp|cli|agents?|games?|names?|cameras?|recipes?)\b/.test(t); }
@@ -3590,6 +3607,174 @@ function generate(idea) {
   // Backlog 224: "a discord bot for stock price alerts": name the alert bot for what it does
   if (metroBare(lower) && keys[0] === 'game' && /^(Phone|Mobile|iPhone|Android|iOS) Metroidvania$/.test(name)) name = 'Metroidvania';
   if (dcStockA && /\balerts?\b/.test(lower) && /^(Discord Bot|Channel Alerts|Stock Price Alerts Sender)$/.test(name)) name = 'Stock Price Alert Bot';
+  // Backlog 225: weak fallbacks. Each block only replaces a plan that is still the generic fallback (or the generic data tool), so specialized plans stay as they are.
+  const b225GenericWeb = must[0] === 'Landing view explaining the value in one sentence' && must.includes('The one core flow, end to end');
+  const b225GenericBot = must[0] === 'Connect the bot and respond to one slash command';
+  const b225Web = /^(web|mobile)$/.test(keys[0]) && !secondary;
+  const b225Phone = keys[0] === 'mobile';
+  const b225Local = (why) => { noDb(); const li = stack.findIndex(x => /^localStorage|^Supabase/.test(x.tech)); if (li >= 0) stack.splice(li, 1); stack.push({ tech: b225Phone ? 'expo-sqlite (on-device database)' : 'IndexedDB via Dexie.js', why }); };
+  // "a reading list tracker": books with a status, progress, rating and notes
+  if (b225Web && b225GenericWeb && readingListApp(lower)) {
+    if (/^Reading List( Tracker| App)?$/.test(name)) name = /\btracker\b/.test(lower) ? 'Reading List Tracker' : 'Reading List';
+    b225Local('Your books, progress and notes stay on your device with no account or server.');
+    must.length = 0;
+    must.push(
+      'Add a book in a few seconds: title, author, page count or format (print, ebook, audiobook), and an optional cover',
+      'Shelves by status: Want to read, Reading and Finished, with a one-tap move between them and the date started / finished',
+      'Reading progress for the current book (page or percent) and a rating (1-5 stars) plus a short review or notes when you finish it',
+      'Search and filter by title, author, status, rating or tag, sort by date added or finished, and on-device storage with JSON / CSV export and import'
+    );
+    boss = 'Progress and dates that stay consistent: page vs percent progress and audiobook time, books moved back from Finished to Reading, finished dates and a "books read this year" count across time zones, duplicate books added twice, and imports that should not overwrite newer edits';
+  }
+  // "a meal planner app": a weekly plan of meals and a grocery list made from it
+  if (b225Web && b225GenericWeb && mealPlannerApp(lower)) {
+    if (/^(Meal Planner|Meal Planning|Weekly Meal Planner|Weekly Meal Plan)$/.test(name)) name = /\bweekly\b/.test(lower) ? 'Weekly Meal Planner' : 'Meal Planner';
+    b225Local('Your recipes and weekly plans stay on your device with no account or server.');
+    must.length = 0;
+    must.push(
+      'A recipe box: save recipes with a name, ingredients (amount + unit + item), servings and notes, and edit or delete them',
+      'A weekly planner grid (Mon-Sun x breakfast, lunch, dinner) where you drop a saved recipe or type a quick meal, with copy week / clear week',
+      'A grocery list generated from the week\'s planned meals that merges the same ingredient across recipes into one line with total amounts, grouped by aisle, with checkboxes',
+      'On-device storage so plans survive a refresh, plus print / share the grocery list and JSON export / import'
+    );
+    boss = 'Grocery math that adds up: the same ingredient written differently ("scallions" vs "green onions"), amounts in mixed units (cups, tbsp, grams, "2 cloves"), scaling a recipe to different servings, weeks that start on Sunday or Monday, and a checked-off list that does not reset when the plan changes';
+  }
+  // "a url shortener": short codes that redirect, with click counts
+  if (b225Web && b225GenericWeb && urlShortApp(lower)) {
+    if (/^(URL Shortener|Link Shortener|Links Shortener)$/.test(name)) name = /\blinks?\b/.test(lower) && !/\burls?\b/.test(lower) ? 'Link Shortener' : 'URL Shortener';
+    { const si = stack.findIndex(x => /^Supabase/.test(x.tech)); if (si >= 0) stack[si] = { tech: 'SQLite (better-sqlite3) or Postgres for links and clicks', why: 'Short codes must be unique and redirects must be fast; a small database on the server does both.' }; }
+    must.length = 0;
+    must.push(
+      'A form that takes a long URL, validates it (http / https only), and returns a short link with a random 6-7 character code, with a copy button',
+      'GET /:code looks up the code and redirects (302) to the original URL, and shows a friendly 404 page for an unknown or expired code',
+      'Optional custom alias and expiry date, with a clear error when the alias is taken or invalid',
+      'Click counts per link (total, last clicked, referrer) on a simple stats page, and basic rate limiting on link creation to stop spam'
+    );
+    boss = 'Short codes and redirects that hold up: collisions when two links get the same random code (retry on the unique constraint), open-redirect and javascript: / data: URL abuse, bots and link previews inflating click counts, reserved paths like /api colliding with codes, and expired links';
+  }
+  // "a stock price alert app": a watchlist with above / below price alerts
+  if (b225Web && b225GenericWeb && stockAlertApp(lower)) {
+    if (/^(Stock Price Alerts?|Stock Alerts?)$/.test(name)) name = /\bprices?\b/.test(lower) ? 'Stock Price Alert App' : 'Stock Alert App';
+    noDb();
+    stack.push(
+      { tech: 'A stock quote API with a free tier (Finnhub, Twelve Data or Alpha Vantage) called from a server route with a shared cache (about 60s per ticker)', why: 'Keeps the API key off the page and avoids spending the free-tier rate limit on every refresh.' },
+      { tech: 'A scheduled check (cron on the host, every 1-5 minutes during market hours) + email (Resend) or browser notifications', why: 'Alerts must be checked even when nobody has the page open.' }
+    );
+    must.length = 0;
+    must.push(
+      'A watchlist: add a ticker, see its cached latest price, day change ($ and %) and last-updated time, with a clear error for an unknown ticker',
+      'Create an alert on a ticker: above or below a target price (or a % move from today\'s open), listed with its status (active / triggered)',
+      'A scheduled check during market hours that sends each alert once (email or notification), marks it triggered, and lets you re-arm or delete it',
+      'A short "delayed market data, not financial advice" note, and friendly errors when the quote API is rate-limited or down'
+    );
+    boss = 'Rate limits and market hours: batching every watched and alerted ticker into as few quote calls as possible, free-tier limits per minute and per day, markets closed on nights, weekends and holidays, tickers that are delisted or renamed, and alerts that fire once instead of on every check';
+  }
+  // "a recipe sharing website": people post recipes and browse, search and save them
+  if (b225Web && b225GenericWeb && recipeShareApp(lower)) {
+    if (/^Recipe Sharing( Website| App| Site)?$/.test(name)) name = 'Recipe Sharing Website';
+    must.length = 0;
+    must.push(
+      'Sign up / log in, then post a recipe: title, photo, description, ingredients, steps, servings, prep / cook time and tags (cuisine, meal, diet), with edit and delete for your own recipes',
+      'A browse page of recent recipes with photo cards, and recipe pages with ingredients, steps, a servings scaler and a shareable link',
+      'Search by title or ingredient and filter by tag, plus save / favorite recipes to your own saved list',
+      'Public pages readable without an account, and basic moderation: report a recipe, and only the author can edit or delete it'
+    );
+    boss = 'Shared content that stays safe and fast: image uploads (size limits, resizing, storage rules), row-level security so only authors edit their recipes, ingredient search that matches plurals and partial words, spam or abusive posts, and recipe pages that render well for link previews and search engines';
+  }
+  // "a flashcard app for learning spanish": decks, study sessions and spaced repetition
+  if (b225Web && b225GenericWeb && flashcardApp(lower)) {
+    const fl = lower.match(/\b(spanish|french|german|italian|japanese|chinese|korean|portuguese|latin|arabic|russian|mandarin|hindi|greek|hebrew|dutch|swedish)\b/);
+    if (fl || /^(Flashcards|Flashcard|Flashcard App)$/.test(name)) name = fl ? fl[1].charAt(0).toUpperCase() + fl[1].slice(1) + ' Flashcards' : 'Flashcards';
+    b225Local('Your decks and review schedule stay on your device with no account or server.');
+    must.length = 0;
+    must.push(
+      'Create decks and add cards with a front' + (fl ? ' (' + fl[1].charAt(0).toUpperCase() + fl[1].slice(1) + ' word or phrase)' : '') + ' and a back (translation), plus optional example sentence, hint or audio; edit and delete cards',
+      'A study session: show the front, flip to reveal the back, then grade yourself (Again, Hard, Good, Easy) and move to the next card, with keyboard shortcuts',
+      'Spaced repetition: schedule each card\'s next review from its grade (new, learning, review; due today first), and show counts of new, due and learned cards per deck',
+      'Import / export decks as CSV or JSON, shuffle or reverse front and back, and on-device storage so progress survives a refresh'
+    );
+    boss = 'Scheduling that feels right: intervals that grow and shrink correctly after Again / Hard / Good / Easy, "due today" across midnight and time zones, cards that keep coming back in one session until learned, duplicate cards on import, and progress that survives edits to a deck';
+  }
+  // "a metroidvania level editor": paint rooms on a tile grid and export them for the game
+  if (b225Web && b225GenericWeb && metroEditor(lower)) {
+    name = 'Metroidvania Level Editor';
+    noDb();
+    stack.push({ tech: 'HTML canvas (or Phaser 3) for the tile grid, with JSON export / import', why: 'A tile editor is mostly drawing and hit-testing on a grid; the game loads the exported JSON.' });
+    must.length = 0;
+    must.push(
+      'A world grid of rooms: create, resize, name and arrange rooms on a map, and open one room to edit',
+      'Tile painting in the open room: pick a tile from a tileset palette, paint, erase, fill and rectangle tools, with separate layers for collision (solid, one-way platform, hazard) and decoration, plus undo / redo',
+      'Place entities: player start, doors / room exits that link to another room, ability pickups (double jump, dash), save points, enemies and items, with properties per entity',
+      'Save projects in the browser and export / import the whole world as JSON (rooms, layers, entities, doors) in a format the game can load, with a validation check for rooms with no exit or no player start'
+    );
+    boss = 'A world that stays connected: doors that link both ways to the right room and position, rooms resized without losing tiles or entities, undo / redo across paint, fill and entity moves, large maps that stay smooth on canvas, and exports that the game loads exactly as drawn';
+  }
+  // "a pet health record tracker": pets, vet visits, vaccinations, medications and weight
+  if (b225Web && petHealthApp(lower) && /^Mobile Pet Health$/.test(name)) name = 'Pet Health Record Tracker';
+  if (b225Web && petHealthApp(lower) && (b225GenericWeb || must[0] === 'Fetch data from one reliable source' || (keys[0] === 'mobile' && must[0] === 'Two screens with navigation'))) {
+    b225Local('Your pets\' health records stay on your device with no account or server.');
+    must.length = 0;
+    must.push(
+      'Add pets with name, species, breed, birthday, photo, microchip number and vet contact',
+      'A health record per pet: vet visits (date, reason, notes, cost), vaccinations with the next due date, medications with dose and schedule, and weight entries',
+      'Upcoming care: vaccinations, medications and checkups due in the next 30 days highlighted, plus overdue ones, and a weight-over-time chart',
+      'Attach documents (vaccination certificates, lab results) and export one pet\'s record as PDF or JSON / CSV, stored on-device'
+    );
+    boss = 'Dates and reminders you can trust: vaccinations due every 1 or 3 years, medication schedules, overdue items, pets with records across years, attachments that fit in on-device storage, and an export a vet can read';
+  }
+  // "a running pace tracker": log runs with distance and time, see pace and trends
+  if (b225Web && runPaceApp(lower) && (b225GenericWeb || must[0] === 'Fetch data from one reliable source' || (keys[0] === 'mobile' && must[0] === 'Two screens with navigation'))) {
+    b225Local('Your runs stay on your device with no account, GPS upload or server.');
+    must.length = 0;
+    must.push(
+      'Log a run in a few seconds: date, distance (km or mi), time (h:mm:ss), and optional notes, route or effort',
+      'Pace calculated for every run (min/km or min/mi), with a units toggle, and average speed',
+      'A history list and weekly / monthly totals (distance, time, average pace), plus personal bests for common distances (1 km, 5 km, 10 km)',
+      'A pace trend chart over time, and on-device storage with CSV export / import'
+    );
+    boss = 'Pace math and units: time entered as "25:30" or "1:02:10", km vs miles conversion, average pace over a week (total time / total distance, not the average of paces), runs across midnight and time zones, and personal bests that only count runs at or above the distance';
+  }
+  // "a telegram bot for weather updates": /weather for a city and optional daily updates
+  if (keys[0] === 'bot' && !secondary && b225GenericBot && tgWeatherBot(lower)) {
+    if (/^(Telegram Bot|Telegram Weather|Weather Updates Sender)$/.test(name)) name = 'Telegram Weather Bot';
+    if (!stack.some(x => /cron|schedul/i.test(x.tech))) stack.splice(2, 0, { tech: 'node-cron (a daily job at each user\'s chosen time and time zone)', why: 'Daily weather updates go out at the same local time even when nobody messages the bot.' });
+    stack.push({ tech: 'Open-Meteo API (free, no API key) with geocoding for city names', why: 'Current conditions and forecasts for any city without a paid key.' });
+    must.length = 0;
+    must.push(
+      '/weather <city>: current temperature, feels-like, conditions, wind and humidity, plus today\'s high / low, with a clear reply when the city is not found or several places match',
+      '/forecast <city>: the next 3-7 days with highs, lows and conditions',
+      '/setcity <city> saves the user\'s default city so /weather works with no argument, and /units switches between °C and °F',
+      '/daily <time> subscribes to a daily weather update for the saved city at a chosen local time, /daily off stops it, and restart-safe scheduling never sends twice'
+    );
+    boss = 'Cities, units and schedules: city names shared by several places (ask which one), API errors and timeouts, °C / °F and km/h / mph, time zones for each subscriber\'s daily update, users who blocked the bot, and restarts that would otherwise double-send';
+  }
+  // "a discord bot that welcomes new members": a welcome message in a chosen channel, optional auto-role
+  if (keys[0] === 'bot' && !secondary && b225GenericBot && dcWelcomeBot(lower)) {
+    if (/^(Discord Bot|Discord Welcome)$/.test(name)) name = 'Discord Welcome Bot';
+    must.length = 0;
+    must.push(
+      'Welcome message when a member joins (guildMemberAdd with the Server Members intent): post in the server\'s chosen channel with the member mentioned, using a default template',
+      '/welcome channel, /welcome message and /welcome test (admins only): pick the channel, set a template with placeholders like {user}, {server} and {memberCount}, and preview it',
+      'Optional auto-role: /welcome role gives new members a chosen role, with a clear error if the bot\'s role is below it',
+      'Settings saved per server in SQLite, an optional welcome image or embed, and safe handling when the channel was deleted or the bot lacks permission'
+    );
+    boss = 'Joins that behave: the privileged Server Members intent enabled in the Developer Portal, bots and members who rejoin, missing permissions or deleted channels, role hierarchy errors, many members joining at once (raid) and rate limits, and placeholders that must not ping @everyone';
+  }
+  // "a discord bot that posts daily bible verses": one scheduled verse a day in a chosen channel
+  if (keys[0] === 'bot' && !secondary && b225GenericBot && dcVerseBot(lower)) {
+    if (/^(Discord Bot|Daily Bible Verses Poster|Bible Verse Day Poster|Bible Verses Poster)$/.test(name)) name = 'Daily Bible Verses Poster';
+    if (!stack.some(x => /cron|schedul/i.test(x.tech))) stack.splice(2, 0, { tech: 'node-cron (a daily job at a set time and time zone)', why: 'The verse goes out once a day at the same time even when nobody is watching.' });
+    must.length = 0;
+    must.push(
+      'A verse list (reference + text + translation) loaded from a JSON / CSV file or a free Bible API into SQLite, with duplicates removed',
+      '/setverse channel and /setverse time: an admin picks the channel and the daily posting time and time zone per server, saved in SQLite',
+      'A daily scheduled post: pick one verse that has not been posted in that server yet, post it as an embed with its reference, and record the message id and date; no repeats until every verse has been posted, then reshuffle',
+      '/verse posts a verse on demand, and restart-safe posting: if today\'s verse already went out, do not post again after a restart or redeploy; log failures when the bot lost access to the channel'
+    );
+    boss = 'Posting exactly once a day per server: restarts that would otherwise double-post, time zones and daylight saving for the posting time, channels that were deleted or where the bot cannot send, translation licensing and attribution, and several servers with different channels and times';
+  }
+  // "a markdown to pdf converter cli": name it in reading order
+  if (mdPdfName(lower) && name === 'PDF Converter Markdown') name = 'Markdown to PDF Converter';
   const loot = new Set();
   for (const f of FLAVOR) if (f.kw.some(k => hasWord(lower, k) || (k.length > 4 && lower.includes(k)))) f.loot.forEach(l => loot.add(l));
   // photo apps get photo-app loot instead of chatbot loot (no model picker or conversation memory)
