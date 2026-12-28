@@ -390,6 +390,10 @@ function detectTypes(text) {
   if (studioSite(t)) { keys.length = 0; keys.push('web'); }
   // Backlog 225: pet health record trackers and running pace trackers are logs you fill in, not fetch / snapshot / alert data pipelines
   if (petHealthApp(t) || runPaceApp(t)) { const m = /\b(mobile|ios|iphone|android|phone)\b/.test(t); keys.length = 0; keys.push(m ? 'mobile' : 'web'); }
+  // Backlog 226: pet trackers and running trackers are logs you fill in, not fetch / snapshot / alert data pipelines
+  if (goodreadsStats(t) && !/\b(websites?|dashboards?)\b/.test(t)) { const m = /\b(mobile|ios|iphone|android|phone)\b/.test(t); keys.length = 0; keys.push(m ? 'mobile' : 'web'); }
+  if (tgStationBot(t)) { keys.length = 0; keys.push('bot'); }
+  if (petTrackApp(t) || runTrackApp(t)) { const m = /\b(mobile|ios|iphone|android|phone)\b/.test(t); keys.length = 0; keys.push(m ? 'mobile' : 'web'); }
   return keys.length ? keys.slice(0, 2) : ['web'];
 }
 function turnTimer(t) { return /\bturn (timers?|clocks?)\b/.test(t) && /\b(board ?games?|tabletop|game ?nights?|games?|players?|table)\b/.test(t) && !/\b(turn[- ]based|bots?|discord|twitch|slack|telegram|cli|extensions?)\b/.test(t); }
@@ -546,6 +550,18 @@ function tgWeatherBot(t) { return /\btelegram\b/.test(t) && /\bbots?\b/.test(t) 
 function dcWelcomeBot(t) { return /\bdiscord\b/.test(t) && /\b(welcom\w*|greets?|greeting)\b/.test(t) && /\b(bots?|members?|users?|joins?)\b/.test(t) && !/\b(telegram|slack|games?|websites?|pages?)\b/.test(t); }
 function dcVerseBot(t) { return /\bdiscord\b/.test(t) && /\bbots?\b/.test(t) && /\b(bible|scriptures?|verses?)\b/.test(t) && /\b(posts?|posting|daily|every day|each day|schedul\w*)\b/.test(t) && !/\b(trivia|quiz\w*|games?)\b/.test(t); }
 function mdPdfName(t) { return /\bmarkdown\s+(to|into|2)\s+pdf\b/.test(t) && /\bconverters?\b/.test(t); }
+// Backlog 226: weak fallbacks that keep generic web / log / bot must-haves or get the fetch / snapshot / alert data tool
+const B226_NOT = /\b(bots?|discord|telegram|slack|extensions?|plugins?|mcp|cli|agents?|games?)\b/;
+function roommateBudget(t) { return /\b(roommates?|housemates?|flatmates?)\b/.test(t) && /\b(budgets?|budgeting|expenses?|spending|bills?|costs?|rent)\b/.test(t) && !B226_NOT.test(t) && !/\b(couples?|ai|splitwise clone)\b/.test(t); }
+function recipeBoxApp(t) { return (/\brecipes?\b/.test(t) || /\bcook ?books?\b/.test(t)) && (/\b(apps?|web ?apps?|websites?|sites?|box|books?|collections?|organi[sz]ers?|managers?|keepers?|savers?)\b/.test(t) || /^\s*(an? |my |the )?cook ?books?\s*$/.test(t)) && !fridgeMeal(t) && !mealPlannerApp(t) && !mealMacroApp(t) && !recipeShareApp(t) && !B226_NOT.test(t) && !/\b(ai|llm|gpt|claude|gemini|generators?|generat\w*|recommend\w*|planners?|planning|prep|shar\w*|community|subscri\w*|delivery|finders?|randomi[sz]ers?|pickers?|bab(y|ies)|dogs?|pets?|cats?|cocktails?|drinks?)\b/.test(t); }
+function groceryListApp(t) { return /\b(grocery|groceries|shopping) lists?\b/.test(t) && !mealPlannerApp(t) && !B226_NOT.test(t) && !/\b(ai|generators?|meal|recipes?|price\w*|compar\w*|deals?|scrap\w*|optimi[sz]\w*)\b/.test(t); }
+function movieWatchlistApp(t) { return /\b(movies?|films?)\b/.test(t) && /\bwatch ?lists?\b/.test(t) && !B226_NOT.test(t) && !/\b(vot\w*|recommend\w*|ai|night|pickers?|randomi[sz]ers?|letters?boxd stats)\b/.test(t); }
+function goodreadsStats(t) { return /\bgoodreads\b/.test(t) && /\b(stats|statistics|reading|books?|tracker|year)\b/.test(t) && !B226_NOT.test(t) && !/\b(scrap\w*|alerts?|recommend\w*|ai)\b/.test(t); }
+function flashcardLog(t) { return /\bflash ?cards?\b/.test(t) && /\b(logs?|journal)\b/.test(t) && flashcardApp(t); }
+function petTrackApp(t) { return /\b(pets?|dogs?|cats?|pupp(y|ies)|kittens?)\b/.test(t) && /\b(trackers?|tracking)\b/.test(t) && !petHealthApp(t) && !petSitBook(t) && !/\b(bots?|discord|telegram|slack|extensions?|plugins?|mcp|cli|agents?|games?|gps|lost|collars?|location|adoption|shelters?|insurance|sitters?|sitting|walkers?|food prices?|prices?)\b/.test(t); }
+function runTrackApp(t) { return /\b(running|run) (trackers?|logs?|loggers?|journal)\b/.test(t) && !runPaceApp(t) && !/\b(bots?|discord|telegram|slack|extensions?|plugins?|mcp|cli|agents?|games?|servers?|process(es)?|services?|containers?|scripts?|programs?|background|jobs?|tasks?|commands?|code|tests?|cron|pipelines?|uptime|strava|garmin)\b/.test(t); }
+function tgStationBot(t) { return /\btelegram\b/.test(t) && /\bbots?\b/.test(t) && /\bweather stations?\b/.test(t) && !/\b(discord|slack|games?|ai|llm)\b/.test(t); }
+function dcRoleBot(t) { return /\bdiscord\b/.test(t) && /\broles?\b/.test(t) && (/\b(assign\w*|gives?|grant\w*|reaction|self[- ]?assign\w*|pick\w*|choose|buttons?)\b/.test(t) || /\broles? bot\b/.test(t)) && !/\b(telegram|slack|games?|level(l)?ing|xp|welcom\w*|music|moderat\w*)\b/.test(t); }
 // 2026-12-24 weak fallbacks: personal trackers you fill in, not fetch / snapshot / alert data pipelines
 function subsTrack(t) { return /\bsubscriptions?\b/.test(t) && /\b(track\w*|tracker|manager|management|log|organi[sz]er)\b/.test(t) && !/\b(bots?|discord|telegram|slack|extensions?|plugins?|mcp|cli|agents?|newsletters?|youtube|twitch|channels?|scrap\w*|games?|business|saas|stripe|billing|payments?|webhooks?|events?|pub\/?sub|push|subscription box(es)?|boxes)\b/.test(t); }
 function babyFeed(t) { return /\b(baby|babies|infant|newborn|breastfeed\w*)\b/.test(t) && /\b(feed\w*|feeding|feeds|diapers?|nursing|bottles?)\b/.test(t) && /\b(track\w*|tracker|log\w*|app|journal)\b/.test(t) && !/\b(bots?|discord|telegram|slack|extensions?|plugins?|mcp|cli|agents?|games?|names?|cameras?|recipes?)\b/.test(t); }
@@ -3775,6 +3791,155 @@ function generate(idea) {
   }
   // "a markdown to pdf converter cli": name it in reading order
   if (mdPdfName(lower) && name === 'PDF Converter Markdown') name = 'Markdown to PDF Converter';
+  // Backlog 226: weak fallbacks. Each block only replaces a plan that is still a generic fallback (web, mobile, dated-entry log, data tool or bot), so specialized plans stay as they are.
+  // recomputed here: b225GenericWeb was snapshotted before the Backlog 225 blocks replaced generic must-haves
+  const b226GenericWeb = (must[0] === 'Landing view explaining the value in one sentence' && must.includes('The one core flow, end to end')) || (keys[0] === 'mobile' && must[0] === 'Two screens with navigation');
+  const b226GenericLog = must.includes('Add a dated entry with the one field that matters, then browse recent history');
+  const b226Data = must[0] === 'Fetch data from one reliable source';
+  const b226App = /^(web|mobile)$/.test(keys[0]) && !secondary;
+  const b226Phone = keys[0] === 'mobile';
+  const b226Local = (why) => { noDb(); for (let i = stack.length - 1; i >= 0; i--) if (/^localStorage|^IndexedDB via Dexie/.test(stack[i].tech)) stack.splice(i, 1); stack.push({ tech: b226Phone ? 'expo-sqlite (on-device database)' : 'IndexedDB via Dexie.js', why }); };
+  // "a shared budget app for roommates": shared bills, who paid, and who owes whom
+  if (b226App && b226GenericWeb && roommateBudget(lower)) {
+    name = /\bexpenses?\b/.test(lower) && !/\bbudgets?\b/.test(lower) ? 'Roommate Expense Tracker' : 'Roommate Budget App';
+    stack.length = 0;
+    stack.push(
+      { tech: b226Phone ? 'Expo (React Native) + TypeScript' : 'Next.js (App Router) + TypeScript', why: 'One app every roommate opens, on a laptop or a phone.' },
+      { tech: 'Supabase (Auth + Postgres with row-level security)', why: 'A shared household that every roommate signs in to, where only its members can read or write its data.' },
+      { tech: 'Invite link (one-time code) to join the household', why: 'Roommates join the same budget in one tap instead of re-creating it.' },
+      { tech: b226Phone ? 'victory-native (charts)' : 'Chart.js', why: 'Spend by category and by roommate covers most of a shared budget view.' }
+    );
+    must.length = 0;
+    must.push(
+      'A shared household: one roommate creates it, adds the other roommates (invite link or code) and can mark someone as moved out without losing their history',
+      'Add a shared expense in under 10 seconds: amount (integer cents), date, category (rent, utilities, groceries, household), who paid, and how it is split (evenly, custom shares or amounts, or only some roommates)',
+      'Recurring shared bills (rent, internet, electricity) entered once with a due day, and a monthly budget per category with spent / left',
+      'Balances: who owes whom, simplified to the fewest payments, a Settle up button that records a payment, a month view by category and by roommate, and CSV export'
+    );
+    boss = 'Fair money math for 2-5 people: integer cents and splits that always add up (odd cents to one person, consistently), expenses split among only some roommates, a roommate moving in or out mid-month, one person editing another\'s entry, invite links that expire, and row-level security so no other household can see your data';
+  }
+  // "a recipe app" / "a cookbook app": your own recipes saved, searched and cooked from
+  if (b226App && b226GenericWeb && recipeBoxApp(lower)) {
+    name = /\bcook ?books?\b/.test(lower) ? (/\bwebsites?\b/.test(lower) ? 'Cookbook Website' : 'Cookbook') : /\brecipe box\b/.test(lower) ? 'Recipe Box' : 'Recipe App';
+    b226Local('Your recipes and photos stay on your device with no account or server.');
+    must.length = 0;
+    must.push(
+      'Add a recipe: title, photo, ingredients (amount + unit + item, one per line), steps, servings, prep / cook time, tags (cuisine, meal, diet) and a source link or note, with edit and delete',
+      'A recipe list with photo cards, search by title or ingredient, and filters by tag, plus favorites',
+      'A recipe page with a servings scaler that adjusts ingredient amounts, checkboxes for ingredients and steps, and a cook mode that keeps the screen awake',
+      'On-device storage so recipes survive a refresh, plus JSON export / import (backup) and print'
+    );
+    boss = 'Recipes that stay usable: pasted ingredient lines parsed into amount, unit and item ("1 1/2 cups flour", "2 cloves garlic"), scaling that shows sensible fractions, photos that bloat storage (resize before saving), duplicate recipes, and a backup you have actually restored from';
+  }
+  // "a grocery list app": quick add, check off, aisles, shared or on-device
+  if (b226App && b226GenericWeb && groceryListApp(lower)) {
+    const gShared = /\b(shared?|family|household|roommates?|partner|together|sync\w*)\b/.test(lower);
+    name = /\bshopping\b/.test(lower) ? 'Shopping List' : 'Grocery List';
+    if (gShared) { noDb(); const si = stack.findIndex(x => /^localStorage|^Supabase/.test(x.tech)); const sh = { tech: 'Supabase (Postgres + realtime) with lists behind an unguessable share link', why: 'Everyone in the household sees the same list update live, with no sign-up.' }; if (si >= 0) stack.splice(si, 1, sh); else stack.push(sh); }
+    else b226Local('Your grocery list stays on your device and works in the store with a weak signal.');
+    must.length = 0;
+    must.push(
+      'Add an item in one line: name, optional quantity and unit ("2 lb apples"), with autocomplete from items you bought before',
+      'Check items off while shopping (they move to a "done" section), uncheck, edit, delete, and clear checked items',
+      'Group items by aisle / category (produce, dairy, bakery...), remember the category per item, and drag to reorder' + (gShared ? '; share the list with a link so others can add and check off items live' : ''),
+      (gShared ? 'Live updates for everyone on the shared list' : 'On-device storage so the list survives a refresh and works offline') + ', plus reuse: a "buy again" list of frequent items and saved lists / templates'
+    );
+    boss = 'A list that is fast in the store: adding in one tap with the keyboard open, the same item typed differently ("tomato" vs "tomatoes") merged or flagged, categories remembered correctly, offline edits' + (gShared ? ', two people checking off the same item at once, and share links that cannot be guessed' : ' and a list that never disappears after a refresh');
+  }
+  // "a movie watchlist": movies to watch, watched movies with ratings, search via a movie database
+  if (b226App && b226GenericWeb && movieWatchlistApp(lower)) {
+    name = 'Movie Watchlist';
+    b226Local('Your watchlist and ratings stay on your device with no account or server.');
+    { const ti = stack.findIndex(x => /^IndexedDB|^expo-sqlite/.test(x.tech)); stack.splice(ti < 0 ? stack.length : ti, 0, { tech: 'TMDB API (free key) called from a server route, for search, posters, year and runtime', why: 'Type a title and pick the right movie with its poster instead of typing every detail.' }); }
+    must.length = 0;
+    must.push(
+      'Search for a movie by title and add it from the results (poster, year, runtime, genres), or add a title by hand',
+      'Two lists: Watchlist and Watched, with a one-tap "mark watched" that asks for the date watched and a rating (1-5 stars or 1-10) plus optional notes',
+      'Sort and filter by date added, rating, genre, runtime or release year, and a "pick something for tonight" random pick from the watchlist with filters (max runtime, genre)',
+      'Stats: movies watched this year, total hours, average rating and top genres, plus on-device storage with JSON / CSV export and import'
+    );
+    boss = 'Matching and dates: search results with the same title from different years, movies with no poster, watched dates and a "watched this year" count across time zones, moving a movie back from Watched to the watchlist, rewatches, and imports that should not overwrite newer ratings';
+  }
+  // "a reading tracker that shows my goodreads stats": import the Goodreads library export and show reading stats
+  if (b226App && (b226GenericWeb || b226Data) && goodreadsStats(lower)) {
+    name = 'Goodreads Stats Tracker';
+    b226Local('Your Goodreads export is read in the browser and stays on your device.');
+    must.length = 0;
+    must.push(
+      'Import the Goodreads library export (CSV from Goodreads > My Books > Import and export), parsing quoted fields, ISBNs written as ="..." and dates, with a clear error for the wrong file',
+      'Shelves from the export: Read, Currently Reading and Want to Read, with a book list you can search, sort and filter by shelf, rating or year read',
+      'Stats: books and pages read per year and per month, average rating, rating distribution, top authors, page-count breakdown, and progress toward a yearly reading goal',
+      'Charts for books per month and pages per year, re-import an updated export without duplicating books, and on-device storage'
+    );
+    boss = 'Messy export data: ISBNs as ="0123456789", titles with commas and quotes, missing page counts or read dates, books read more than once, custom shelves, and re-imports where a book moved shelves or got a new rating';
+  }
+  // "a flashcard log": decks and study sessions, plus a log of each session
+  if (b226App && (b226GenericWeb || b226GenericLog) && flashcardLog(lower)) {
+    name = 'Flashcard Study Log';
+    b226Local('Your decks and study log stay on your device with no account or server.');
+    must.length = 0;
+    must.push(
+      'Create decks and add cards with a front and a back, plus optional hint or example; edit and delete cards',
+      'A study session: show the front, flip to reveal the back, then grade yourself (Again, Hard, Good, Easy), with spaced repetition scheduling the next review',
+      'A study log: every finished session saved with date, deck, cards reviewed, time spent and grades, shown as a history list',
+      'Stats from the log: sessions and cards per day, a daily streak, a calendar heatmap, and on-device storage with CSV export'
+    );
+    boss = 'A log that matches what happened: sessions abandoned halfway, reviews across midnight and time zones counted on the right day, streaks across missed days and daylight saving, and scheduling that stays right after cards are edited or deleted';
+  }
+  // "a pet tracker": pets, daily care (feeding, walks, meds), weight and reminders
+  if (b226App && (b226GenericWeb || b226Data || b226GenericLog) && petTrackApp(lower)) {
+    name = /\bdogs?\b/.test(lower) ? 'Dog Tracker' : /\bcats?\b/.test(lower) ? 'Cat Tracker' : /\bpet care\b/.test(lower) ? 'Pet Care Tracker' : 'Pet Tracker';
+    b226Local('Your pets and care log stay on your device with no account or server.');
+    must.length = 0;
+    must.push(
+      'Add pets with name, species, breed, birthday, photo and notes',
+      'A daily care log per pet: feeding (time, food, amount), walks or play, medications given, grooming and bathroom notes, each added in one or two taps',
+      'Weight entries with a weight-over-time chart, and reminders for recurring care (feeding times, meds, flea / tick treatment, grooming) with the next due date',
+      'A today view per pet showing what is done and what is due, a history by day, and on-device storage with CSV export'
+    );
+    boss = 'Care logs across days: entries around midnight counted on the right day, recurring reminders that stay right after a missed dose, several pets with different schedules, duplicate taps, and reminders that a web page can only show while it is open';
+  }
+  // "a running tracker": log runs with distance and time, see pace, totals and trends
+  if (b226App && (b226GenericWeb || b226Data || b226GenericLog) && runTrackApp(lower)) {
+    name = /\blogs?\b|\blogger\b|\bjournal\b/.test(lower) ? 'Running Log' : 'Running Tracker';
+    b226Local('Your runs stay on your device with no account, GPS upload or server.');
+    must.length = 0;
+    must.push(
+      'Log a run in a few seconds: date, distance (km or mi), time (h:mm:ss), and optional notes, route, shoes or effort',
+      'Pace calculated for every run (min/km or min/mi), with a units toggle',
+      'A history list and weekly / monthly totals (distance, time, runs, average pace), plus personal bests for common distances (1 km, 5 km, 10 km) and a weekly distance goal',
+      'A weekly distance and pace trend chart, and on-device storage with CSV export / import (including a Strava / Garmin CSV export)'
+    );
+    boss = 'Pace math and units: time entered as "25:30" or "1:02:10", km vs miles conversion, average pace over a week (total time / total distance, not the average of paces), runs across midnight and time zones, and personal bests that only count runs at or above the distance';
+  }
+  // "a telegram bot for weather station updates": readings from your own weather station
+  if (keys[0] === 'bot' && !secondary && b225GenericBot && tgStationBot(lower)) {
+    name = 'Telegram Weather Station Bot';
+    if (!stack.some(x => /cron|schedul/i.test(x.tech))) stack.splice(2, 0, { tech: 'node-cron (scheduled updates and a station polling loop)', why: 'Updates and alerts go out at set times even when nobody messages the bot.' });
+    stack.push({ tech: 'Your station\'s data source: a local upload endpoint the station posts to (Ecowitt / Weather Underground protocol), or the Weather Underground / Ecowitt cloud API', why: 'Personal weather stations push readings on their own schedule; the bot stores the latest reading per station.' });
+    must.length = 0;
+    must.push(
+      'Receive readings from the weather station (temperature, humidity, pressure, wind speed / direction, rain, optionally UV and solar) and store the latest reading and history per station in SQLite',
+      '/now: the latest station reading with its age ("updated 3 min ago"), and a clear reply when the station has not reported recently',
+      '/today and /history: today\'s high / low, rain total and max wind, plus a small chart or table for the last 24 hours or 7 days',
+      '/subscribe <time> sends a daily station summary, /alert <sensor> above|below <value> sends a threshold alert once per crossing, /units switches °C / °F, and restart-safe scheduling never sends twice'
+    );
+    boss = 'Station data you can trust: readings that stop arriving (say so instead of showing stale data), units and sensor names that differ by station brand and protocol, rain counters that reset at midnight, alert thresholds that flap around the limit, time zones for daily summaries, and users who blocked the bot';
+  }
+  // "a discord bot that assigns roles": self-assignable roles via buttons / reactions, plus admin role commands
+  if (keys[0] === 'bot' && !secondary && b225GenericBot && dcRoleBot(lower)) {
+    name = 'Discord Role Bot';
+    must.length = 0;
+    must.push(
+      '/rolemenu create <channel> <title>: an admin posts a role menu message with buttons (or a select menu), and /rolemenu add maps each button or emoji to a role, saved per server in SQLite',
+      'Clicking a button (or adding / removing a reaction) gives or removes the mapped role, with an ephemeral confirmation; clicking again toggles it off',
+      'Options per menu: pick any number of roles, or only one role from the menu (choosing another swaps it), and optional limits on who can use it',
+      '/role give and /role remove (admins or a mod role only) assign roles to a member directly, with clear errors when the bot\'s role is below the target role or it lacks Manage Roles'
+    );
+    boss = 'Roles that change reliably: the bot\'s role must sit above every role it assigns, Manage Roles permission, buttons and reactions on messages posted before a restart (persistent custom ids, partial message fetches), members clicking fast or twice, deleted roles or messages, and menus that still work after a redeploy';
+  }
+  // Backlog 226: "a flashcard app for learning spanish" keeps "Learning" in the name, as before 2026-12-27
+  if (b226App && flashcardApp(lower) && /\blearning\s+(spanish|french|german|italian|japanese|chinese|korean|portuguese|latin|arabic|russian|mandarin|hindi|greek|hebrew|dutch|swedish)\b/.test(lower) && /^(Spanish|French|German|Italian|Japanese|Chinese|Korean|Portuguese|Latin|Arabic|Russian|Mandarin|Hindi|Greek|Hebrew|Dutch|Swedish) Flashcards$/.test(name)) name = 'Learning ' + name;
   const loot = new Set();
   for (const f of FLAVOR) if (f.kw.some(k => hasWord(lower, k) || (k.length > 4 && lower.includes(k)))) f.loot.forEach(l => loot.add(l));
   // photo apps get photo-app loot instead of chatbot loot (no model picker or conversation memory)
